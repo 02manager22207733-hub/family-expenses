@@ -25,7 +25,7 @@ h1{font-weight:900}h2{font-weight:700}
 .ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
 .ic .f{fill:var(--g);stroke:none;opacity:.9}
 /* 上方「首頁」小標籤 */
-.back{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:6px 14px 6px 10px;border-radius:99px;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);box-shadow:2px 2px 0 var(--sh);text-decoration:none;font-size:14px;font-weight:700;line-height:1.3;cursor:pointer;position:relative;letter-spacing:.05em}
+.back{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:max(12px,calc(50% - 308px));z-index:15;height:44px;display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 14px 6px 10px;border-radius:99px;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);box-shadow:2px 2px 0 var(--sh);text-decoration:none;font-size:14px;font-weight:700;line-height:1.3;cursor:pointer;letter-spacing:.05em}
 .back .ic{width:18px;height:18px}
 .back.on{background:var(--bd)}
 .back:active{transform:translate(2px,2px);box-shadow:none}
@@ -49,6 +49,25 @@ em.bd{font-style:normal;position:absolute;top:-5px;right:-11px;background:var(--
 .msg:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--g)}
 .msgset textarea{width:100%;min-height:96px;padding:10px 12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;line-height:1.6;resize:vertical}
 .msgset textarea:focus{outline:0;border-color:var(--p)}
+/* 右上角固定鎖頭 */
+.toplock{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(12px,calc(50% - 308px));z-index:15;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);box-shadow:2px 2px 0 var(--sh);cursor:pointer}
+.toplock .ic{width:24px;height:24px}
+.toplock:active{transform:translate(2px,2px);box-shadow:none}
+/* 橫幅：圖片／鼓勵的話 */
+.bwrap{display:flex;flex-direction:column;gap:12px;margin:0 0 6px}
+.bimg{display:block;width:100%;height:auto;max-height:280px;object-fit:cover;border-radius:24px;border:2px solid var(--tx);box-shadow:5px 5px 0 var(--g);background:var(--bd)}
+.bwrap .msg{min-height:0;padding:22px 22px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}
+.modes button{margin:0;padding:9px 2px;font-size:14px;font-weight:700;border-radius:12px;background:var(--bg);color:var(--mut);border:1.5px solid var(--bd);box-shadow:none}
+.modes button.on{background:var(--g);color:var(--pt);border-color:var(--pt);box-shadow:2px 2px 0 var(--pt)}
+.bprev{display:block;width:100%;max-height:140px;object-fit:cover;border-radius:12px;margin:8px 0;border:1.5px solid var(--bd)}
+/* 彈出視窗（共用） */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(40,25,15,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheetbox{width:100%;max-width:640px;max-height:90vh;overflow:auto;background:var(--card);border:1.5px solid var(--bd);border-bottom:0;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.sh-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sh-hd h2{font-size:21px;margin:0}
+.sh-x{border:0!important;background:none!important;box-shadow:none!important;font-size:22px;line-height:1;padding:4px 8px!important;color:var(--mut)!important}
 
 input,button{font:inherit;color:var(--tx)}
 input[type=password],input[type=text]{width:100%;padding:10px 12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--card)}
@@ -83,6 +102,8 @@ input[type=file]{width:100%;margin-top:6px}
 .bkrow .m{flex:1;min-width:0}.bkrow .m b{display:block}
 a.go{display:inline-block;padding:8px 14px;border-radius:12px;background:var(--g);color:var(--pt);border:1.5px solid var(--pt);box-shadow:2px 2px 0 var(--pt);font-weight:700;text-decoration:none;font-size:14px;white-space:nowrap}
 a.go:active{transform:translate(2px,2px);box-shadow:none}
+.hubtop{min-height:44px;display:flex;align-items:center;margin:-4px 0 10px;padding-right:56px;font-size:19px;font-weight:900}
+.set .modes{margin-top:8px}
 .warn{display:block;margin:12px 0 0;padding:10px 12px;border-radius:14px;border:1.5px dashed var(--red);color:var(--red);font-weight:700;font-size:14px;background:none;box-shadow:none;width:100%;text-align:left}
 </style>
 </head>
@@ -99,6 +120,7 @@ a.go:active{transform:translate(2px,2px);box-shadow:none}
   <p class="err" id="err"></p>
 </div>
 <main id="hub" hidden>
+ <div class="hubtop serif" id="hTitle"></div>
  <section id="v_main">
   <div id="banner"></div>
   <h1>想用哪一個功能？</h1>
@@ -115,6 +137,13 @@ a.go:active{transform:translate(2px,2px);box-shadow:none}
   <div class="card set">
     <b>小金庫名稱（鎖定畫面上的標題）</b>
     <input id="hname" type="text" maxlength="20" placeholder="我們家的小金庫" style="margin-top:6px">
+  </div>
+  <div class="card set">
+    <b>主畫面橫幅顯示</b>
+    <div class="modes" id="bmodes"></div>
+    <b>橫幅圖片（會依照片比例自動調整大小）</b>
+    <div id="bprev"></div>
+    <input type="file" accept="image/*" id="fBan"><button class="x" id="cBan">移除圖片</button>
   </div>
   <div class="card set msgset">
     <b>主畫面鼓勵的話</b>
@@ -134,6 +163,7 @@ a.go:active{transform:translate(2px,2px);box-shadow:none}
  </section>
 </main>
 <nav class="tabbar" id="hbar" hidden></nav>
+<button class="toplock" id="toplock" hidden aria-label="鎖定"></button>
 <div id="toast" hidden></div>
 <script>
 (function(){
@@ -165,6 +195,18 @@ function msgCard(key,raw,def){
   return '<div class="msg" data-msg="'+key+'" role="button" aria-label="鼓勵的話"><span class="orn">✦✦✦</span><q>'+msgEsc(L[i])+'</q>'+(!own.length?'<small>到「設定」寫下想對自己說的話</small>':L.length>1?'<small>點一下換一句</small>':'')+'</div>';
 }
 document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("[data-msg]");if(!m)return;const k=m.dataset.msg,L=MSGS[k];if(!L||L.length<2)return;const i=MSGS["_"+k]=(MSGS["_"+k]+1)%L.length;m.querySelector("q").textContent=L[i]});
+ICONS.coins='<ellipse class="f" cx="9" cy="7" rx="5.5" ry="2.4"/><ellipse cx="9" cy="7" rx="5.5" ry="2.4"/><path d="M3.5 7v3.4c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V7"/><path d="M3.5 10.4v3.4c0 1.3 2.5 2.4 5.5 2.4"/><ellipse cx="15" cy="15" rx="5.5" ry="2.4"/><path d="M9.5 15v3.4c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V15"/>';
+ICONS.cal='<rect class="f" x="3.5" y="5" width="17" height="4.5"/><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/>';
+/* 橫幅：mode = msg（只有話）/ img（只有圖片）/ both（圖片加話） */
+function bannerHTML(key,mode,img,raw,def){
+  mode=mode||"msg";const im=img?'<img class="bimg" src="'+img+'" alt="">':"";
+  if(mode==="img"&&img)return '<div class="bwrap">'+im+'</div>';
+  if(mode==="both"&&img)return '<div class="bwrap">'+im+msgCard(key,raw,def)+'</div>';
+  return msgCard(key,raw,def);
+}
+const BMODES=[["msg","只有話"],["img","只有圖片"],["both","圖片＋話"]];
+/* 依照片比例縮小（寬最多 1000），回傳 jpeg dataURL */
+function shrinkImg(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1000/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.82))};im.src=r.result};r.readAsDataURL(file)}
 
 const HBAR=[["main","home","主畫面"],["bk","floppy","備份"],["set","gear","設定"],["lock","lock","鎖定"]];
 let view="main";
@@ -187,7 +229,7 @@ function expData(){try{return JSON.parse(ls("familyExpenses.v2"))||{}}catch(e){r
 let setup=false;
 function showGate(){
   const L=lockInfo();setup=!L;
-  $("hub").hidden=true;$("hbar").hidden=true;$("gate").hidden=false;
+  $("hub").hidden=true;$("hbar").hidden=true;$("toplock").hidden=true;$("gate").hidden=false;
   const img=ls("hub_img")||expData().img;
   $("gImg").innerHTML=img?`<img src="${img}" alt="">`:COVER_SVG;
   $("gMsg").textContent=setup?"請設定密碼":"請輸入密碼";
@@ -225,8 +267,8 @@ function go(v){
   scrollTo(0,0);
 }
 function openHub(){
-  $("gate").hidden=true;$("hub").hidden=false;$("hbar").hidden=false;
-  $("banner").innerHTML=msgCard("hub",ls("hub_msg"),"每一筆小小的記錄，都是給家人的安心。");
+  $("gate").hidden=true;$("hub").hidden=false;$("hbar").hidden=false;$("toplock").hidden=false;
+  drawBanner();
   $("tiles").innerHTML=FEATURES.map((f,i)=>`<a class="tile t${i%2}" href="${f.h}">${ico(f.i)}<b>${esc(f.n)}</b><small>${esc(f.d)}</small></a>`).join("")+`<div class="tile more"><span class="te">＋</span><small>更多功能，敬請期待</small></div>`;
   const L=bkLines();
   $("bk").innerHTML=L.map(x=>line(...x)).join("");
@@ -250,11 +292,21 @@ $("pw").onkeydown=$("pw2").onkeydown=e=>{if(e.key==="Enter")enter()};
 $("fImg").onchange=e=>{if(e.target.files[0])pick(e.target.files[0],"hub_img");e.target.value=""};
 $("cImg").onclick=()=>{try{localStorage.removeItem("hub_img")}catch(e){}toast("已改回預設")};
 const DEF_NAME="我們家的小金庫",hubName=()=>ls("hub_name")||DEF_NAME;
-function applyName(){$("gTitle").textContent=hubName();document.title=hubName()}
+function applyName(){$("gTitle").textContent=$("hTitle").textContent=hubName();document.title=hubName()}
 $("hname").value=ls("hub_name")||"";
 $("hname").onchange=()=>{const v=$("hname").value.trim();if(v)lw("hub_name",v);else try{localStorage.removeItem("hub_name")}catch(e){}applyName();toast("名稱已更新 ✅")};
 $("hmsg").value=ls("hub_msg")||"";
-$("hmsg").onchange=()=>{lw("hub_msg",$("hmsg").value);MSGS._hub=null;$("banner").innerHTML=msgCard("hub",ls("hub_msg"),"每一筆小小的記錄，都是給家人的安心。");toast("鼓勵的話已更新 ✅")};
+$("hmsg").onchange=()=>{lw("hub_msg",$("hmsg").value);MSGS._hub=null;drawBanner();toast("鼓勵的話已更新 ✅")};
+function drawBanner(){
+  const img=ls("hub_himg"),m=ls("hub_bmode")||"msg";
+  $("banner").innerHTML=bannerHTML("hub",m,img,ls("hub_msg"),"每一筆小小的記錄，都是給家人的安心。");
+  $("bmodes").innerHTML=BMODES.map(([k,t])=>`<button data-m="${k}"${k===m?' class="on"':""}>${t}</button>`).join("");
+  $("bprev").innerHTML=img?`<img class="bprev" src="${img}" alt="">`:"";$("cBan").hidden=!img;
+}
+$("bmodes").onclick=e=>{const b=e.target.closest("button[data-m]");if(!b)return;lw("hub_bmode",b.dataset.m);if(b.dataset.m!=="msg"&&!ls("hub_himg"))toast("請先在下面上傳圖片");drawBanner()};
+$("fBan").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;shrinkImg(f,d=>{if(lw("hub_himg",d)){if((ls("hub_bmode")||"msg")==="msg")lw("hub_bmode","img");drawBanner();toast("圖片已更新 🎉")}})};
+$("cBan").onclick=()=>{try{localStorage.removeItem("hub_himg")}catch(e){}drawBanner();toast("已移除圖片")};
+$("toplock").innerHTML=ico("lock");$("toplock").onclick=()=>go("lock");
 applyName();
 $("svPw").onclick=async()=>{
   const v=$("npw").value;if(v&&v.length<4){toast("密碼至少 4 個字");return}
