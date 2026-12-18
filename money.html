@@ -538,8 +538,9 @@ function settings(){
    ${Object.keys(PAGES).map(id=>{const t=S.tabx[id]||{};return `<div class="sub"><div class="row2" style="grid-template-columns:76px 1fr">${t.img?`<img class="ti" src="${t.img}" alt="" style="width:48px;height:48px;margin:auto;display:block">`:`<input data-act="tabe" data-id="${id}" value="${esc(t.e||"")}" maxlength="4" placeholder="預設" style="text-align:center">`}<input data-act="tabt" data-id="${id}" value="${esc(tabName(id))}" maxlength="8"></div><div class="row2" style="margin-top:6px;grid-template-columns:1fr auto"><input type="file" accept="image/*" data-act="tabimg" data-id="${id}">${t.img?`<button class="x" data-act="tabclr" data-id="${id}">改回圖示</button>`:"<span></span>"}</div></div>`}).join("")}</div>
   <div class="card m"><b>備份與匯出</b><p class="mut">資料只存在這支手機的瀏覽器裡，建議定期備份。</p>
    <button class="xbtn w g" data-act="xls">📥 匯出 Excel</button>
-   <button class="xbtn w v" data-act="backup">💾 備份到手機（檔案）</button>
-   <label>還原備份檔（會覆蓋目前資料）</label><input type="file" accept=".json,application/json" data-act="restore"></div>`;
+   <div class="row2" style="margin-top:10px"><button class="xbtn v" data-act="backup">💾 備份到手機</button><button class="g" data-act="rsPick">📂 從手機還原</button></div>
+   <input type="file" accept=".json,application/json" data-act="restore" id="rsIn" hidden>
+   <p class="mut" style="margin-top:8px">按「備份到手機」會跳出分享選單，選「儲存到檔案」就能存到「檔案」App。還原會覆蓋目前的資料。</p></div>`;
 }
 
 /* ===== 畫面切換 ===== */
@@ -612,6 +613,7 @@ A.imgclr=t=>{S[t.dataset.k]="";save();draw(1)};
 A.tabclr=t=>{const o=S.tabx[t.dataset.id];if(o)delete o.img;save();draw(1)};
 A.xls=()=>exportXls();
 A.backup=()=>backup();
+A.rsPick=()=>$("rsIn").click();
 A.addMember=()=>{const v=val("nm");if(v&&!S.members.includes(v)){S.members.push(v);save();draw(1)}};
 A.delMember=t=>{S.members.splice(+t.dataset.i,1);save();draw(1)};
 document.addEventListener("click",e=>{const t=e.target.closest("button[data-act]");if(!t)return;const f=A[t.dataset.act];if(f)f(t)});
@@ -652,11 +654,11 @@ function pickTabImg(f,id){
 async function backup(){
   if(!DL){toast("這裡無法下載檔案");return}
   const prev=S.lastBackup;S.lastBackup=today();
-  try{await DL.save({filename:"家庭帳本備份-"+today()+".json",data:JSON.stringify(S)});save();toast("已備份 💾")}catch(err){S.lastBackup=prev;if(!err||err.code!=="declined")toast("備份失敗，請再試一次")}
+  try{await DL.save({filename:"家庭帳本備份-"+today()+".json",data:JSON.stringify(S),type:"application/json"});save();draw(1);toast("已備份 💾")}catch(err){S.lastBackup=prev;if(!err||err.code!=="declined")toast("備份失敗，請再試一次")}
 }
 function restore(f){
   const r=new FileReader();
-  r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.fixed||!x.members)throw 0;S=x;mig();save();draw();toast("還原完成 ✅")}catch(e){toast("檔案格式不對")}};
+  r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.fixed||!x.members)throw 0;if(!confirm("確定要用這個備份檔覆蓋目前的家庭支出資料嗎？"))return;S=x;mig();save();draw();toast("還原完成 ✅")}catch(e){toast("檔案格式不對，請選家庭支出的備份檔")}finally{const i=$("rsIn");if(i)i.value=""}};
   r.readAsText(f);
 }
 async function exportXls(){
@@ -673,7 +675,16 @@ async function exportXls(){
     await DL.save({filename:"家庭支出報表-"+today()+".xlsx",data});toast("匯出完成 📥");
   }catch(err){if(!err||err.code!=="declined")toast("匯出失敗，請再試一次")}
 }
-const localSave=async({filename,data})=>{const b=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+/* 跟工時表一樣：先開手機的「分享」選單（可選「儲存到檔案」），不支援時才直接下載 */
+const localSave=async({filename,data,type})=>{
+  type=type||(/\.json$/.test(filename)?"application/json":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  const b=data instanceof Blob?data:new Blob([data],{type});
+  try{const f=new File([b],filename,{type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],title:filename});return}
+      catch(e){if(e&&e.name==="AbortError")throw{code:"declined"}}}
+  }catch(e){if(e&&e.code==="declined")throw e}
+  const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
 DL={save:localSave};document.body.classList.remove("nodl");
 $("app").hidden=false;draw();
 
