@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>密碼本</title>
+<script>try{if(sessionStorage.getItem("hub_ok")!=="1"){document.documentElement.style.display="none";location.replace("index.html?next="+location.pathname.split("/").pop())}}catch(e){}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" href="icon-192.png?v=2">
+<meta name="theme-color" content="#f4ead3">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="小金庫">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<style>
+/* ===== 奶油復古風（三頁共用） ===== */
+:root{--bg:#f4ead3;--card:#fdf8ec;--tx:#4a3426;--mut:#8b7458;--bd:#e3d3ae;--sh:#d8c398;--p:#dc8f55;--pt:#3b2416;--g:#e5b54f;--v:#8c4a2f;--ol:#6f7f3f;--red:#b0432d;--orn:#b0701f;--paper:rgba(120,85,40,.07);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#231a12;--card:#32271b;--tx:#f6ead0;--mut:#c9b48f;--bd:#4b3b2a;--sh:#140e08;--p:#dc8f55;--pt:#3b2416;--g:#e0b04c;--v:#9a5a3a;--ol:#a8b674;--red:#f0907a;--orn:#e9b25a;--paper:rgba(255,235,200,.03);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#231a12;--card:#32271b;--tx:#f6ead0;--mut:#c9b48f;--bd:#4b3b2a;--sh:#140e08;--p:#dc8f55;--pt:#3b2416;--g:#e0b04c;--v:#9a5a3a;--ol:#a8b674;--red:#f0907a;--orn:#e9b25a;--paper:rgba(255,235,200,.03);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;color:var(--tx);background-color:var(--bg);background-image:radial-gradient(var(--paper) 1px,transparent 1.3px);background-size:7px 7px;font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+h1,h2,.serif{font-family:"Noto Serif TC","Songti TC","PMingLiU","MingLiU",serif;letter-spacing:.05em}
+h1{font-weight:900}h2{font-weight:700}
+.ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+.ic .f{fill:var(--g);stroke:none;opacity:.9}
+/* 上方「首頁」小標籤 */
+.back{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:max(12px,calc(50% - 308px));z-index:15;height:44px;display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 14px 6px 10px;border-radius:99px;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);box-shadow:2px 2px 0 var(--sh);text-decoration:none;font-size:14px;font-weight:700;line-height:1.3;cursor:pointer;letter-spacing:.05em}
+.back .ic{width:18px;height:18px}
+.back.on{background:var(--bd)}
+.back:active{transform:translate(2px,2px);box-shadow:none}
+/* 下方功能列：與內容同寬 */
+.tabbar{position:fixed;bottom:0;left:max(14px,calc(50% - 306px));right:max(14px,calc(50% - 306px));z-index:5;display:flex;gap:4px;padding:7px 6px calc(7px + env(safe-area-inset-bottom,0px));background:var(--card);border:1.5px solid var(--bd);border-bottom:0;border-radius:20px 20px 0 0;box-shadow:0 -4px 14px rgba(74,52,38,.13)}
+.tabbar button,.tabbar a{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;background:none;border:0;box-shadow:none;color:var(--mut);padding:6px 1px;font-family:inherit;font-size:11.5px;font-weight:700;line-height:1.3;letter-spacing:.02em;border-radius:14px;position:relative;text-decoration:none;cursor:pointer;transform:none}
+.tabbar button:active,.tabbar a:active{transform:scale(.95);box-shadow:none}
+.tabbar .on{background:var(--bd);color:var(--tx)}
+.tabbar .ic,.tabbar .ti{width:26px;height:26px}
+.tabbar .ti{border-radius:8px;object-fit:cover}
+.tabbar .tw{position:relative;display:block;height:26px;font-size:22px;line-height:26px}
+.tabbar .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+em.bd{font-style:normal;position:absolute;top:-5px;right:-11px;background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:99px;padding:0 6px;line-height:16px}
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--tx);color:var(--card);padding:10px 18px;border-radius:99px;font-size:14px;z-index:30}
+/* 鼓勵的話卡片（取代橫幅圖片） */
+.msg{position:relative;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:28px 26px;border-radius:24px;background:var(--p);color:var(--pt);border:2px solid var(--tx);box-shadow:5px 5px 0 var(--g);cursor:pointer;-webkit-user-select:none;user-select:none;margin:0 0 6px}
+.msg::before{content:"";position:absolute;inset:8px;border:1.5px dashed rgba(59,36,22,.45);border-radius:17px;pointer-events:none}
+.msg .orn{font-size:12px;letter-spacing:.5em;opacity:.65;padding-left:.5em}
+.msg q{quotes:"「" "」";font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;font-size:21px;font-weight:700;line-height:1.6;letter-spacing:.06em;word-break:break-word}
+.msg small{font-size:12px;opacity:.7}
+.msg:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--g)}
+.msgset textarea{width:100%;min-height:96px;padding:10px 12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font:inherit;line-height:1.6;resize:vertical}
+.msgset textarea:focus{outline:0;border-color:var(--p)}
+/* 右上角固定鎖頭 */
+.toplock{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(12px,calc(50% - 308px));z-index:15;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--card);color:var(--tx);border:1.5px solid var(--bd);box-shadow:2px 2px 0 var(--sh);cursor:pointer}
+.toplock .ic{width:24px;height:24px}
+.toplock:active{transform:translate(2px,2px);box-shadow:none}
+/* 橫幅：圖片／鼓勵的話 */
+.bwrap{display:flex;flex-direction:column;gap:12px;margin:0 0 6px}
+.bimg{display:block;width:100%;height:auto;max-height:280px;object-fit:cover;border-radius:24px;border:2px solid var(--tx);box-shadow:5px 5px 0 var(--g);background:var(--bd)}
+.bwrap .msg{min-height:0;padding:22px 22px}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 10px}
+.modes button{margin:0;padding:9px 2px;font-size:14px;font-weight:700;border-radius:12px;background:var(--bg);color:var(--mut);border:1.5px solid var(--bd);box-shadow:none}
+.modes button.on{background:var(--g);color:var(--pt);border-color:var(--pt);box-shadow:2px 2px 0 var(--pt)}
+.bprev{display:block;width:100%;max-height:140px;object-fit:cover;border-radius:12px;margin:8px 0;border:1.5px solid var(--bd)}
+/* 彈出視窗（共用） */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(40,25,15,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheetbox{width:100%;max-width:640px;max-height:90vh;overflow:auto;background:var(--card);border:1.5px solid var(--bd);border-bottom:0;border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.sh-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sh-hd h2{font-size:21px;margin:0}
+.sh-x{border:0!important;background:none!important;box-shadow:none!important;font-size:22px;line-height:1;padding:4px 8px!important;color:var(--mut)!important}
+/* iPhone 日期／月份／時間欄位不要凸出方框 */
+input[type=date],input[type=month],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;min-height:44px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:inherit;margin:0;min-width:0}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator{margin-left:auto}
+.row2>*,.row>*,.flt>*{min-width:0}
+
+/* 密碼本／待辦共用 */
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--bd);border-radius:12px;background:var(--card)}
+textarea{min-height:76px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--p)}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px}
+button{border:1.5px solid var(--pt);border-radius:12px;padding:10px 15px;font-weight:700;color:var(--pt);background:var(--p);cursor:pointer;box-shadow:3px 3px 0 var(--pt)}
+button:active{transform:translate(3px,3px);box-shadow:none}
+button.g{background:var(--g);color:#3a2418}button.v{background:var(--v);color:#fff8ec}
+button.s{background:var(--card);color:var(--tx);border-color:var(--bd);box-shadow:2px 2px 0 var(--sh)}
+button.x{background:none;box-shadow:none;border:0;color:var(--mut);padding:4px 8px}
+button.w{width:100%;margin-top:12px}
+main{max-width:640px;margin:0 auto;padding:68px 14px 112px}
+h2{font-size:18px;margin:22px 0 8px}
+.card{background:var(--card);border-radius:18px;padding:14px;margin:12px 0;border:1.5px solid var(--bd);border-left:6px solid var(--p);box-shadow:3px 3px 0 var(--sh)}
+.card.m{border-left-color:var(--g)}.card.ol{border-left-color:var(--ol)}.card.rd{border-left-color:var(--red)}
+.mut{color:var(--mut);font-size:14px;margin:0}.late{color:var(--red);font-weight:700}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{background:var(--bd);border-radius:99px;padding:4px 6px 4px 14px;font-weight:600;font-size:14px}
+button.fc{padding:6px 12px;border-radius:99px;font-size:13.5px;background:var(--bg);color:var(--tx);border:1.5px solid var(--bd);box-shadow:none;font-weight:600}
+button.fc.on{background:var(--g);color:var(--pt);border-color:var(--pt)}
+.empty{text-align:center;color:var(--mut);padding:14px}
+.seg{display:grid;gap:6px;margin:6px 0 4px}
+.seg button{padding:9px 2px;font-size:14px;background:var(--bg);box-shadow:none;border-color:var(--bd);color:var(--mut)}
+.seg button.on{background:var(--g);color:var(--pt);border-color:var(--pt);box-shadow:2px 2px 0 var(--pt)}
+.ck{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--tx)}.ck input{width:auto}
+.hint{font-size:12.5px;color:var(--mut);margin:6px 0 0}
+.warnbox{border:1.5px dashed var(--red);border-radius:14px;padding:10px 12px;color:var(--red);font-size:13.5px;font-weight:600;margin:10px 0}
+.sheet .card{box-shadow:none}
+
+.pw .ph{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.ci{font-size:26px;width:38px;text-align:center;flex:none}
+.pm{flex:1;min-width:0}.pm b{display:block;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pm small{color:var(--mut);font-size:12.5px}
+.fr{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1.5px dashed var(--bd)}
+.fr .fl{width:34px;flex:none;font-size:12.5px;color:var(--mut)}
+.fr .fv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15.5px}
+.fr .fv.wrap{white-space:pre-wrap;font-size:13.5px;color:var(--mut)}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em}
+button.cp{padding:6px 12px;font-size:13.5px;box-shadow:2px 2px 0 var(--pt);background:var(--g);color:var(--pt);flex:none}
+button.eye{font-size:17px;padding:2px 6px;flex:none}
+.fr a{color:var(--v);font-weight:700;text-decoration:none}
+.pwin{display:grid;grid-template-columns:1fr auto auto;gap:6px}.pwin button{padding:6px 11px;box-shadow:none}
+.lockbox{max-width:380px;margin:30px auto 0;text-align:center}
+.lockbox .big{font-size:64px;line-height:1.2}.lockbox h2{margin:6px 0 4px;font-size:22px}
+.lockbox input{text-align:center;font-size:18px;margin-top:14px}
+.srch{position:relative}.srch input{padding-left:38px}.srch span{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:16px;opacity:.7}
+.cnt{font-size:12px;opacity:.75;margin-left:2px}
+
+</style>
+</head>
+<body>
+<a class="back" href="index.html" id="toph">首頁</a>
+<button class="toplock" id="toplock" data-act="lockAll" aria-label="鎖定"></button>
+<main id="view"></main>
+<nav id="tabs" class="tabbar"></nav>
+<div id="toast" hidden></div>
+<div id="sheet" class="sheet" hidden><div class="sheetbox" id="sheetb" role="dialog" aria-modal="true"></div></div>
+<script>
+/* 復古線條圖示（三頁共用） */
+const ICONS={
+ home:'<path class="f" d="M10 20v-5.5h4V20z"/><path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M5.8 9.6V20h12.4V9.6"/><path d="M10 20v-5.5h4V20"/><path d="M15.6 6.2V3.6h2.2v4.4"/>',
+ ledger:'<rect class="f" x="5" y="3.5" width="3.6" height="17" rx="1"/><rect x="5" y="3.5" width="14" height="17" rx="1.6"/><path d="M8.6 3.5v17"/><path d="M11.6 8h4.6M11.6 11.5h4.6M11.6 15h2.8"/>',
+ receipt:'<circle class="f" cx="15.2" cy="15.6" r="2.4"/><path d="M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4z"/><path d="M9 8h6M9 11.5h6M9 15h3"/>',
+ gear:'<circle class="f" cx="12" cy="12" r="3.1"/><circle cx="12" cy="12" r="3.1"/><circle cx="12" cy="12" r="6.4"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.4 5.4l2.1 2.1M16.5 16.5l2.1 2.1M5.4 18.6l2.1-2.1M16.5 7.5l2.1-2.1"/>',
+ lock:'<rect class="f" x="5" y="10.5" width="14" height="10" rx="2"/><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="14.8" r="1.2"/><path d="M12 16v1.8"/>',
+ clock:'<circle class="f" cx="12" cy="13" r="7.6"/><circle cx="12" cy="13" r="7.6"/><path d="M12 9v4l2.8 1.8"/><path d="M4.6 5.6 6.8 3.8M19.4 5.6l-2.2-1.8M7.5 20.4 6.4 22M16.5 20.4l1.1 1.6"/>',
+ umbrella:'<path class="f" d="M3.5 12a8.5 8.5 0 0 1 17 0z"/><path d="M3.5 12a8.5 8.5 0 0 1 17 0z"/><path d="M9 12a3 8.5 0 0 1 6 0"/><path d="M12 12v6.6a1.9 1.9 0 0 1-3.8 0"/><path d="M12 3.5V2.4"/>',
+ floppy:'<rect class="f" x="7.5" y="13" width="9" height="6.5"/><path d="M4.5 4.5h12l3 3v12h-15z"/><path d="M8 4.5v4.8h7V4.5"/><rect x="7.5" y="13" width="9" height="6.5"/><path d="M13 6v1.8"/>',
+ bag:'<path class="f" d="M9 4h6l-1.6 3.2h-2.8z"/><path d="M9 4h6l-1.6 3.2h-2.8z"/><path d="M10.6 7.2C6.2 9.2 4.5 12.8 4.5 15.6c0 3 2.6 4.6 7.5 4.6s7.5-1.6 7.5-4.6c0-2.8-1.7-6.4-6.1-8.4"/><path d="M12 10.4v6.8M13.8 11.8c0-.8-.8-1.2-1.8-1.2s-1.8.5-1.8 1.3c0 1.8 3.6 1 3.6 2.9 0 .8-.8 1.3-1.8 1.3s-1.8-.5-1.8-1.3"/>',
+ arrow:'<path d="M14.5 6 8.5 12l6 6"/>'
+};
+const ico=n=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[n]||"")+'</svg>';
+/* 鼓勵的話：一行一句，每次打開隨機顯示，點一下換下一句 */
+const MSGS={};
+const msgEsc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function msgCard(key,raw,def){
+  const own=String(raw||"").split("\n").map(s=>s.trim()).filter(Boolean),L=own.length?own:[def];
+  MSGS[key]=L;let i=MSGS["_"+key];if(i==null||i>=L.length)i=MSGS["_"+key]=Math.floor(Math.random()*L.length);
+  return '<div class="msg" data-msg="'+key+'" role="button" aria-label="鼓勵的話"><span class="orn">✦✦✦</span><q>'+msgEsc(L[i])+'</q>'+(!own.length?'<small>到「設定」寫下想對自己說的話</small>':L.length>1?'<small>點一下換一句</small>':'')+'</div>';
+}
+document.addEventListener("click",e=>{const m=e.target.closest&&e.target.closest("[data-msg]");if(!m)return;const k=m.dataset.msg,L=MSGS[k];if(!L||L.length<2)return;const i=MSGS["_"+k]=(MSGS["_"+k]+1)%L.length;m.querySelector("q").textContent=L[i]});
+ICONS.coins='<ellipse class="f" cx="9" cy="7" rx="5.5" ry="2.4"/><ellipse cx="9" cy="7" rx="5.5" ry="2.4"/><path d="M3.5 7v3.4c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V7"/><path d="M3.5 10.4v3.4c0 1.3 2.5 2.4 5.5 2.4"/><ellipse cx="15" cy="15" rx="5.5" ry="2.4"/><path d="M9.5 15v3.4c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4V15"/>';
+ICONS.cal='<rect class="f" x="3.5" y="5" width="17" height="4.5"/><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/>';
+/* 橫幅：mode = msg（只有話）/ img（只有圖片）/ both（圖片加話） */
+function bannerHTML(key,mode,img,raw,def){
+  mode=mode||"msg";const im=img?'<img class="bimg" src="'+img+'" alt="">':"";
+  if(mode==="img"&&img)return '<div class="bwrap">'+im+'</div>';
+  if(mode==="both"&&img)return '<div class="bwrap">'+im+msgCard(key,raw,def)+'</div>';
+  return msgCard(key,raw,def);
+}
+const BMODES=[["msg","只有話"],["img","只有圖片"],["both","圖片＋話"]];
+/* 依照片比例縮小（寬最多 1000），回傳 jpeg dataURL */
+function shrinkImg(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1000/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.82))};im.src=r.result};r.readAsDataURL(file)}
+ICONS.key='<circle class="f" cx="8" cy="15" r="4.5"/><circle cx="8" cy="15" r="4.5"/><circle cx="8" cy="15" r="1.4"/><path d="M11.3 11.8 20 3.5M16.5 7l2.5 2.5M14.2 9.3l2 2"/>';
+ICONS.todo='<rect class="f" x="4" y="4" width="16" height="16.5" rx="2"/><rect x="4" y="4" width="16" height="16.5" rx="2"/><path d="m7.3 9 1.6 1.6 2.6-2.8M13.5 9.5h3.5M7.3 15l1.6 1.6 2.6-2.8M13.5 15.5h3.5"/><path d="M9 2.5h6v3H9z"/>';
+ICONS.plus='<circle class="f" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v8.4M7.8 12h8.4"/>';
+ICONS.sun='<circle class="f" cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>';
+ICONS.done='<circle class="f" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="m8 12.3 2.8 2.8L16.3 9.3"/>';
+
+/* ===== 密碼本／待辦共用小工具 ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const p2=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());
+const today=()=>ymd(new Date());
+const uid=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const sel=(o,v)=>o.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+function openSheet(title,body){$("sheetb").innerHTML=`<div class="sh-hd"><h2>${title}</h2><button class="sh-x" data-act="closeSheet" aria-label="關閉">✕</button></div>`+body;$("sheet").hidden=false;document.body.style.overflow="hidden"}
+function closeSheet(){$("sheet").hidden=true;document.body.style.overflow=""}
+function lockAll(){try{sessionStorage.removeItem("hub_ok")}catch(e){}location.href="index.html"}
+/* 複製到剪貼簿 */
+async function copyText(t,msg){
+  try{await navigator.clipboard.writeText(t);toast(msg||"已複製 ✅");return}catch(e){}
+  const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:-100px;opacity:0";document.body.appendChild(a);
+  a.select();a.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand("copy")}catch(e){}a.remove();toast(ok?(msg||"已複製 ✅"):"無法複製，請長按文字自己複製");
+}
+/* 存到手機：先開分享選單（可選「儲存到檔案」），不支援才直接下載。取消時回傳 false */
+async function saveFile(name,data,type){
+  const b=data instanceof Blob?data:new Blob([data],{type});
+  try{const f=new File([b],name,{type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      try{await navigator.share({files:[f],title:name});return true}catch(e){if(e&&e.name==="AbortError")return false}}
+  }catch(e){}
+  const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true;
+}
+function loadX(){return new Promise((ok,no)=>{if(window.XLSX)return ok();const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=ok;s.onerror=()=>no(new Error("xlsx"));document.head.appendChild(s)})}
+/* sheets: [[工作表名稱, 列資料(含標題列), 欄寬]]；fmt: xlsx 或 csv */
+async function exportSheets(base,sheets,fmt){
+  if(fmt==="csv"){
+    const q=v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+    const txt=sheets.map(s=>(sheets.length>1?"【"+s[0]+"】\n":"")+s[1].map(r=>r.map(q).join(",")).join("\n")).join("\n\n");
+    return saveFile(base+".csv","\ufeff"+txt,"text/csv");
+  }
+  try{await loadX()}catch(e){toast("需要網路才能匯出 Excel，可改用 CSV");return false}
+  const wb=XLSX.utils.book_new();
+  sheets.forEach(s=>{const ws=XLSX.utils.aoa_to_sheet(s[1]);if(s[2])ws["!cols"]=s[2].map(w=>({wch:w}));XLSX.utils.book_append_sheet(wb,ws,s[0])});
+  return saveFile(base+".xlsx",XLSX.write(wb,{bookType:"xlsx",type:"array"}),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+}
+function pickFile(accept){return new Promise(ok=>{const i=document.createElement("input");i.type="file";i.accept=accept||"";i.onchange=()=>ok(i.files[0]||null);i.click()})}
+const readText=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
+function navBar(items,cur){$("tabs").innerHTML=items.map(([id,ic,t,badge])=>`<button data-act="nav" data-v="${id}"${id===cur?' class="on"':""}><span class="tw">${ico(ic)}${badge?`<em class="bd">${badge}</em>`:""}</span><span class="lb">${t}</span></button>`).join("")}
+
+/* ===== 密碼本 ===== */
+const KEY="vault_v1";
+const DCATS=["網路銀行","信用卡","社群","購物","電子郵件","工作","政府／公家","其他"];
+const CIC={"網路銀行":"🏦","信用卡":"💳","社群":"💬","購物":"🛍️","電子郵件":"✉️","工作":"💼","政府／公家":"🏛️","其他":"🔖"};
+let ENV=null,D=null,KEYC=null,SALT=null,view="list",fc="",q="",lastAct=Date.now();
+const shown={};
+const cic=c=>CIC[c]||"🔑";
+
+/* ---- 加密：PBKDF2 + AES-GCM（瀏覽器內建，不經過網路）---- */
+const b64=u=>{u=new Uint8Array(u);let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pw,salt){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function encryptData(obj,key,salt){const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(obj)));return{salt:b64(salt),iv:b64(iv),ct:b64(ct)}}
+async function decryptEnv(env,pw){const salt=ub64(env.salt),key=await deriveKey(pw,salt);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub64(env.iv)},key,ub64(env.ct));return{data:JSON.parse(new TextDecoder().decode(pt)),key,salt}}
+
+/* ---- 存取 ---- */
+function fix(d){d=d||{};d.items=d.items||[];d.cats=d.cats&&d.cats.length?d.cats:[...DCATS];return d}
+function loadEnv(){try{ENV=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!ENV||!ENV.v)ENV={v:1,enc:false,data:fix()};if(!ENV.enc)D=fix(ENV.data)}
+function writeEnv(){try{localStorage.setItem(KEY,JSON.stringify(ENV));return true}catch(e){toast("儲存失敗，手機空間不足");return false}}
+async function persist(){ENV.n=D.items.length;
+  if(ENV.enc){Object.assign(ENV,await encryptData(D,KEYC,SALT));delete ENV.data}else{ENV.data=D;["salt","iv","ct","hint"].forEach(k=>delete ENV[k])}
+  return writeEnv()}
+const locked=()=>ENV.enc&&!D;
+function lockVault(){if(!ENV.enc)return;D=null;KEYC=null;SALT=null;closeSheet();render()}
+
+/* ---- 畫面 ---- */
+function render(k){
+  const v=$("view");
+  if(locked()){v.innerHTML=lockScreen();navBar([["list","key","主畫面"],["lockAll","lock","鎖定"]],"list");setTimeout(()=>{const i=$("u_pw");if(i)i.focus()},60);return}
+  v.innerHTML=({list:listView,add:addView,set:setView})[view]();
+  navBar([["list","key","主畫面"],["add","plus","新增"],["set","gear","設定"],["lockAll","lock","鎖定"]],view);
+  if(!k)scrollTo(0,0);
+}
+function lockScreen(){return `<div class="lockbox"><div class="big">🔐</div><h2 class="serif">密碼本已上鎖</h2><p class="mut">請輸入密碼本的主密碼</p>
+  <input id="u_pw" type="password" autocomplete="current-password" placeholder="主密碼" enterkeyhint="go">
+  <p class="late" id="u_err" style="min-height:20px;margin:8px 0 0"></p>
+  ${ENV.hint?`<p class="mut">💡 提示：${esc(ENV.hint)}</p>`:""}
+  <button class="w" data-act="unlock">🔓 解鎖</button><button class="x" data-act="forgot" style="margin-top:14px">忘記主密碼？</button></div>`}
+function match(it){if(fc&&it.cat!==fc)return false;if(!q)return true;const s=q.toLowerCase();return[it.name,it.user,it.url,it.note,it.cat].some(x=>String(x||"").toLowerCase().includes(s))}
+function card(it){const pw=shown[it.id];
+  return `<div class="card pw"><div class="ph"><span class="ci">${cic(it.cat)}</span><div class="pm"><b>${esc(it.name)}</b><small>${esc(it.cat)}</small></div><button class="x" data-act="edit" data-id="${it.id}" aria-label="修改">✏️</button></div>
+  ${it.user?`<div class="fr"><span class="fl">帳號</span><span class="fv">${esc(it.user)}</span><button class="cp" data-act="cpU" data-id="${it.id}">複製</button></div>`:""}
+  ${it.pw?`<div class="fr"><span class="fl">密碼</span><span class="fv mono">${pw?esc(it.pw):"••••••••"}</span><button class="x eye" data-act="eye" data-id="${it.id}" aria-label="${pw?"隱藏":"顯示"}密碼">${pw?"🙈":"👁"}</button><button class="cp" data-act="cpP" data-id="${it.id}">複製</button></div>`:""}
+  ${it.url?`<div class="fr"><span class="fl">網址</span><span class="fv"><a href="${esc(/^https?:/i.test(it.url)?it.url:"https://"+it.url)}" target="_blank" rel="noopener">${esc(it.url)}</a></span><button class="cp" data-act="cpL" data-id="${it.id}">複製</button></div>`:""}
+  ${it.note?`<div class="fr"><span class="fl">備註</span><span class="fv wrap">${esc(it.note)}</span></div>`:""}</div>`}
+function listItems(){const L=D.items.filter(match).sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
+  return L.length?L.map(card).join(""):`<div class="empty">${D.items.length?"找不到符合的帳號":"還沒有任何帳號，按下方「新增」開始"}</div>`}
+function listView(){const cnt=c=>D.items.filter(i=>i.cat===c).length;
+  return `<h2>🔑 密碼本 <small class="mut" style="font-size:13px">共 ${D.items.length} 筆</small></h2>
+  ${!ENV.enc?`<div class="warnbox">目前沒有設定主密碼，資料沒有加密。可以到「設定」設主密碼。</div>`:""}
+  <div class="srch"><span>🔍</span><input id="q" type="search" placeholder="搜尋名稱、帳號、網址…" value="${esc(q)}" autocomplete="off"></div>
+  <div class="chips"><button class="fc${fc?"":" on"}" data-act="fc" data-c="">全部<span class="cnt">${D.items.length}</span></button>${D.cats.filter(c=>cnt(c)).map(c=>`<button class="fc${fc===c?" on":""}" data-act="fc" data-c="${esc(c)}">${cic(c)} ${esc(c)}<span class="cnt">${cnt(c)}</span></button>`).join("")}</div>
+  <div id="lst">${listItems()}</div>`}
+const catOpts=v=>sel(D.cats,v)+`<option value="__new">＋ 新增分類…</option>`;
+function form(it,pf){it=it||{};return `<label>名稱 *</label><input id="${pf}name" value="${esc(it.name)}" placeholder="例如：國泰網銀、Facebook">
+  <label>分類</label><select id="${pf}cat" data-act="catsel">${catOpts(it.cat||fc||D.cats[0])}</select>
+  <label>帳號</label><input id="${pf}user" value="${esc(it.user)}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="帳號、Email 或手機">
+  <label>密碼</label><div class="pwin"><input id="${pf}pw" type="password" value="${esc(it.pw)}" autocomplete="new-password" autocapitalize="off" spellcheck="false"><button class="s" data-act="peek" data-f="${pf}pw" aria-label="顯示密碼">👁</button><button class="s" data-act="gen" data-f="${pf}pw">🎲 產生</button></div>
+  <p class="hint">「🎲 產生」會建立 16 位不好猜的密碼（大小寫字母、數字、符號）。</p>
+  <label>網址（選填）</label><input id="${pf}url" value="${esc(it.url)}" inputmode="url" autocapitalize="off" placeholder="例如：www.cathaybk.com.tw">
+  <label>備註（選填）</label><textarea id="${pf}note" placeholder="例如：安全提問、PIN 碼位置">${esc(it.note)}</textarea>`}
+function addView(){return `<h2>➕ 新增帳號密碼</h2><div class="card m">${form(null,"f_")}<button class="w g" data-act="addIt">儲存</button></div>`}
+function readForm(pf){const n=$(pf+"name").value.trim();if(!n){$(pf+"name").focus();toast("請填名稱");return null}
+  let c=$(pf+"cat").value;if(c==="__new")c=D.cats[0];
+  return{name:n,cat:c,user:$(pf+"user").value.trim(),pw:$(pf+"pw").value,url:$(pf+"url").value.trim(),note:$(pf+"note").value.trim(),upd:today()}}
+function setView(){
+  const xs=ENV.xs||{c:"",f:"xlsx"};
+  return `<h2>⚙️ 設定</h2>
+  <div class="card ${ENV.enc?"ol":"rd"}"><b>主密碼</b>${ENV.enc?`
+   <p class="mut" style="margin:4px 0 0">✅ 已設定主密碼，資料已加密保存在這支手機。</p>
+   <label>沒有操作多久自動上鎖</label><select data-act="lockMin">${[1,3,5,10,30].map(m=>`<option value="${m}"${(ENV.lockMin||5)===m?" selected":""}>${m} 分鐘</option>`).join("")}</select>
+   <div class="subh" style="margin-top:14px;font-weight:700">變更主密碼</div>
+   <input id="m_old" type="password" placeholder="目前的主密碼" style="margin-top:6px" autocomplete="current-password">
+   <div class="row2" style="margin-top:8px"><input id="m_new" type="password" placeholder="新主密碼" autocomplete="new-password"><input id="m_new2" type="password" placeholder="再輸入一次" autocomplete="new-password"></div>
+   <input id="m_hint" placeholder="提示（選填，別直接寫密碼）" value="${esc(ENV.hint||"")}" style="margin-top:8px"><button class="w" data-act="chgPw">變更主密碼</button>
+   <button class="w s" data-act="rmPw">移除主密碼（改成不加密）</button>`:`
+   <p class="mut" style="margin:4px 0 0">目前<b>沒有</b>主密碼：密碼本只靠小金庫的進入密碼保護，資料沒有加密。可以自己決定要不要設定。</p>
+   <div class="row2" style="margin-top:10px"><input id="m_new" type="password" placeholder="主密碼" autocomplete="new-password"><input id="m_new2" type="password" placeholder="再輸入一次" autocomplete="new-password"></div>
+   <input id="m_hint" placeholder="提示（選填，別直接寫密碼）" style="margin-top:8px">
+   <div class="warnbox">設定後資料會加密。主密碼忘了就打不開，資料也救不回來，請記牢或寫在安全的地方。</div>
+   <button class="w g" data-act="setPw">設定主密碼並加密</button>`}</div>
+  <div class="card"><b>分類（可自己增減）</b><div class="chips">${D.cats.map((c,i)=>`<span class="chip">${cic(c)} ${esc(c)}<button class="x" data-act="delCat" data-i="${i}">✕</button></span>`).join("")}</div>
+   <div class="row2"><input id="ncat" placeholder="例如：遊戲、學校"><button class="g" data-act="addCat">新增分類</button></div></div>
+  <div class="card m"><b>備份到手機</b><p class="mut" style="margin:4px 0 0">${ENV.lastBackup?"上次備份："+ENV.lastBackup.replace(/-/g,"/"):"還沒備份過"}</p>
+   <p class="hint">按「備份到手機」會跳出分享選單，選「儲存到檔案」。${ENV.enc?"備份檔是加密的，還原時要輸入主密碼。":"⚠️ 沒有主密碼時，備份檔沒有加密。"}</p>
+   <div class="row2" style="margin-top:10px"><button class="v" data-act="backup">💾 備份到手機</button><button class="s" data-act="restore">📂 從手機還原</button></div></div>
+  <div class="card"><b>匯出 Excel／CSV</b>
+   <label>範圍</label><select id="x_c" data-act="xs" data-k="c"><option value="">全部分類</option>${D.cats.map(c=>`<option${xs.c===c?" selected":""}>${esc(c)}</option>`).join("")}</select>
+   <label>格式</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="xf" data-f="xlsx"${xs.f!=="csv"?' class="on"':""}>Excel（.xlsx）</button><button data-act="xf" data-f="csv"${xs.f==="csv"?' class="on"':""}>CSV（.csv）</button></div>
+   <div class="warnbox">匯出的檔案<b>沒有加密</b>，拿到檔案的人都看得到密碼。用完請刪掉，不要傳給別人。</div>
+   <button class="w" data-act="export">📥 匯出</button></div>
+  <div class="card rd"><b>清除密碼本</b><p class="mut" style="margin:4px 0 0">刪除這支手機上所有的帳號密碼（請先備份）。</p><button class="w s" data-act="wipe">清除全部資料</button></div>`;
+}
+
+/* ---- 產生密碼 ---- */
+function genPw(n){const A="ABCDEFGHJKLMNPQRSTUVWXYZ",a="abcdefghijkmnopqrstuvwxyz",d="23456789",s="!@#$%&*?-_+=",all=A+a+d+s;
+  const r=k=>{const x=new Uint32Array(1);crypto.getRandomValues(x);return x[0]%k};
+  const out=[A[r(A.length)],a[r(a.length)],d[r(d.length)],s[r(s.length)]];while(out.length<n)out.push(all[r(all.length)]);
+  for(let i=out.length-1;i>0;i--){const j=r(i+1);[out[i],out[j]]=[out[j],out[i]]}return out.join("")}
+
+/* ---- 動作 ---- */
+const A={};
+A.closeSheet=()=>closeSheet();
+A.lockAll=()=>{D=null;lockAll()};
+A.nav=t=>{if(t.dataset.v==="lockAll")return A.lockAll();closeSheet();view=t.dataset.v;render()};
+A.unlock=async()=>{const pw=$("u_pw").value;if(!pw){$("u_pw").focus();return}$("u_err").textContent="解鎖中…";
+  try{const r=await decryptEnv(ENV,pw);D=fix(r.data);KEYC=r.key;SALT=r.salt;lastAct=Date.now();render()}catch(e){$("u_err").textContent="主密碼不對，請再試一次";$("u_pw").select()}};
+A.forgot=()=>openSheet("忘記主密碼",`<p>主密碼沒辦法找回，資料是用它加密的。</p>${ENV.hint?`<p class="mut">💡 你設的提示：${esc(ENV.hint)}</p>`:""}
+  <p class="mut">如果有加密的備份檔，也需要當時的主密碼才能還原。真的想不起來，只能清除密碼本重新開始。</p>
+  <label>要清除全部資料，請輸入「清除」</label><input id="w_ok" placeholder="清除"><button class="w s" data-act="wipeLocked">清除密碼本，重新開始</button>`);
+A.wipeLocked=()=>{if($("w_ok").value.trim()!=="清除"){toast("請輸入「清除」兩個字");return}ENV={v:1,enc:false,data:fix()};D=ENV.data;writeEnv();closeSheet();view="list";render();toast("已清除")};
+A.fc=t=>{fc=t.dataset.c;render(1)};
+A.eye=t=>{shown[t.dataset.id]=!shown[t.dataset.id];render(1)};
+const byId=id=>D.items.find(x=>x.id===id);
+A.cpU=t=>copyText(byId(t.dataset.id).user,"已複製帳號 ✅");
+A.cpP=t=>copyText(byId(t.dataset.id).pw,"已複製密碼 🔑");
+A.cpL=t=>copyText(byId(t.dataset.id).url,"已複製網址 ✅");
+A.peek=t=>{const i=$(t.dataset.f);i.type=i.type==="password"?"text":"password";t.textContent=i.type==="password"?"👁":"🙈"};
+A.gen=t=>{const i=$(t.dataset.f);if(i.value&&!confirm("要用新產生的密碼取代目前的密碼嗎？"))return;i.value=genPw(16);i.type="text";const p=t.previousElementSibling;if(p)p.textContent="🙈";toast("已產生新密碼，記得儲存")};
+A.addIt=async()=>{const v=readForm("f_");if(!v)return;D.items.push({id:uid(),...v});await persist();view="list";fc="";q="";render();toast("已儲存「"+v.name+"」✅")};
+A.edit=t=>{const it=byId(t.dataset.id);if(!it)return;openSheet("✏️ 修改",form(it,"e_")+`<button class="w g" data-act="saveIt" data-id="${it.id}">儲存</button><button class="w s" data-act="delIt" data-id="${it.id}">🗑 刪除這筆</button>`)};
+A.saveIt=async t=>{const it=byId(t.dataset.id),v=readForm("e_");if(!it||!v)return;Object.assign(it,v);await persist();closeSheet();render(1);toast("已更新 ✅")};
+A.delIt=async t=>{const it=byId(t.dataset.id);if(!it||!confirm("確定刪除「"+it.name+"」？"))return;D.items=D.items.filter(x=>x!==it);await persist();closeSheet();render(1);toast("已刪除")};
+A.addCat=async()=>{const v=$("ncat").value.trim();if(!v)return;if(D.cats.includes(v)){toast("已經有這個分類了");return}D.cats.push(v);await persist();render(1)};
+A.delCat=async t=>{const c=D.cats[+t.dataset.i],n=D.items.filter(x=>x.cat===c).length;
+  if(n&&!confirm(`「${c}」裡還有 ${n} 筆，刪除分類後它們會移到「其他」。確定嗎？`))return;
+  D.cats.splice(+t.dataset.i,1);if(!D.cats.includes("其他"))D.cats.push("其他");D.items.forEach(x=>{if(x.cat===c)x.cat="其他"});if(fc===c)fc="";await persist();render(1)};
+function newPw(){const a=$("m_new").value,b=$("m_new2").value;if(a.length<4){toast("主密碼至少 4 個字");$("m_new").focus();return null}if(a!==b){toast("兩次輸入的主密碼不一樣");$("m_new2").focus();return null}return a}
+A.setPw=async()=>{const pw=newPw();if(!pw)return;SALT=crypto.getRandomValues(new Uint8Array(16));KEYC=await deriveKey(pw,SALT);
+  ENV.enc=true;ENV.hint=$("m_hint").value.trim();ENV.lockMin=ENV.lockMin||5;await persist();lastAct=Date.now();render(1);toast("已設定主密碼，資料已加密 🔐")};
+A.chgPw=async()=>{const old=$("m_old").value;try{await decryptEnv(ENV,old)}catch(e){toast("目前的主密碼不對");$("m_old").focus();return}
+  const pw=newPw();if(!pw)return;SALT=crypto.getRandomValues(new Uint8Array(16));KEYC=await deriveKey(pw,SALT);ENV.hint=$("m_hint").value.trim();await persist();render(1);toast("主密碼已變更 ✅")};
+A.rmPw=()=>openSheet("移除主密碼",`<div class="warnbox">移除後資料就不再加密，只靠小金庫的進入密碼保護。</div><label>請輸入目前的主密碼</label><input id="r_pw" type="password"><button class="w s" data-act="rmPwOk">確定移除</button>`);
+A.rmPwOk=async()=>{try{await decryptEnv(ENV,$("r_pw").value)}catch(e){toast("主密碼不對");return}ENV.enc=false;KEYC=null;SALT=null;delete ENV.lockMin;await persist();closeSheet();render(1);toast("已移除主密碼")};
+A.backup=async()=>{await persist();const prev=ENV.lastBackup;ENV.lastBackup=today();
+  const ok=await saveFile("密碼本備份-"+today()+".json",JSON.stringify({...ENV,kind:"vault"}),"application/json");
+  if(ok){writeEnv();render(1);toast("已備份 💾")}else ENV.lastBackup=prev};
+A.restore=async()=>{const f=await pickFile(".json,application/json");if(!f)return;let x;
+  try{x=JSON.parse(await readText(f));if(x.kind!=="vault"&&!(x.v&&("ct" in x||"data" in x)))throw 0}catch(e){toast("這不是密碼本的備份檔");return}
+  if(x.enc){window.__rx=x;openSheet("還原加密的備份",`<p class="mut">這個備份檔有加密，請輸入<b>備份當時</b>的主密碼。</p><input id="x_pw" type="password" placeholder="備份檔的主密碼"><button class="w g" data-act="restoreEnc">還原</button>`);return}
+  if(!confirm(`備份檔裡有 ${(x.data&&x.data.items||[]).length} 筆，確定要覆蓋目前的密碼本嗎？`))return;
+  D=fix(x.data);await persist();view="list";render();toast("還原完成 ✅")};
+A.restoreEnc=async()=>{const x=window.__rx;let r;try{r=await decryptEnv(x,$("x_pw").value)}catch(e){toast("主密碼不對");return}
+  if(!confirm(`備份檔裡有 ${(r.data.items||[]).length} 筆，確定要覆蓋目前的密碼本嗎？`))return;
+  D=fix(r.data);if(!ENV.enc){ENV.enc=true;ENV.hint=x.hint||"";ENV.lockMin=x.lockMin||5;KEYC=r.key;SALT=r.salt}
+  await persist();delete window.__rx;closeSheet();view="list";render();toast("還原完成 ✅")};
+A.xf=t=>{ENV.xs=ENV.xs||{c:"",f:"xlsx"};ENV.xs.f=t.dataset.f;writeEnv();render(1)};
+A.export=()=>openSheet("匯出前確認",`<div class="warnbox">匯出的檔案沒有加密，任何拿到檔案的人都看得到所有密碼。用完請刪掉。</div>${ENV.enc?`<label>請輸入主密碼確認</label><input id="x_ok" type="password">`:""}<button class="w" data-act="exportOk">我了解，匯出</button>`);
+A.exportOk=async()=>{if(ENV.enc){try{await decryptEnv(ENV,$("x_ok").value)}catch(e){toast("主密碼不對");return}}
+  const xs=ENV.xs||{c:"",f:"xlsx"},L=D.items.filter(i=>!xs.c||i.cat===xs.c).sort((a,b)=>a.cat.localeCompare(b.cat,"zh-Hant")||a.name.localeCompare(b.name,"zh-Hant"));
+  const rows=[["分類","名稱","帳號","密碼","網址","備註","更新日期"],...L.map(i=>[i.cat,i.name,i.user||"",i.pw||"",i.url||"",i.note||"",i.upd||""])];
+  closeSheet();const ok=await exportSheets("密碼本"+(xs.c?"_"+xs.c:"")+"_"+today(),[["密碼本",rows,[12,18,24,20,28,28,12]]],xs.f);if(ok)toast("已匯出 "+L.length+" 筆")};
+A.wipe=async()=>{if(!confirm("確定要清除密碼本的全部資料嗎？無法復原。"))return;if(!confirm("再確認一次：真的要全部刪除？"))return;ENV={v:1,enc:false,data:fix()};D=ENV.data;KEYC=null;SALT=null;writeEnv();view="list";render();toast("已清除")};
+
+document.addEventListener("click",e=>{const t=e.target.closest("button[data-act]");if(!t)return;const f=A[t.dataset.act];if(f)f(t)});
+document.addEventListener("input",e=>{if(e.target.id==="q"){q=e.target.value.trim();$("lst").innerHTML=listItems()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="u_pw")A.unlock();if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
+document.addEventListener("change",async e=>{const t=e.target;
+  if(t.dataset.act==="catsel"&&t.value==="__new"){const n=(prompt("新的分類名稱（例如：遊戲、學校）")||"").trim();
+    if(n&&!D.cats.includes(n)){D.cats.push(n);await persist();toast("已新增分類「"+n+"」")}t.innerHTML=catOpts(n||D.cats[0])}
+  if(t.dataset.act==="lockMin"){ENV.lockMin=+t.value;writeEnv();toast("已設定 "+t.value+" 分鐘自動上鎖")}
+  if(t.dataset.act==="xs"){ENV.xs=ENV.xs||{c:"",f:"xlsx"};ENV.xs.c=t.value;writeEnv()}});
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
+/* 自動上鎖：一段時間沒操作（包含切到別的 App）就上鎖 */
+["click","input","touchstart","keydown","scroll"].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
+function idleCheck(){if(ENV.enc&&D&&Date.now()-lastAct>(ENV.lockMin||5)*60000){lockVault();toast("太久沒操作，已自動上鎖 🔒")}}
+setInterval(idleCheck,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)idleCheck()});
+$("toplock").innerHTML=ico("lock");$("toph").innerHTML=ico("home")+"首頁";
+if(!window.crypto||!crypto.subtle)toast("這個瀏覽器不支援加密，請用 Safari 開啟");
+loadEnv();if(location.hash==="#set")view="set";try{if(location.hash)history.replaceState(null,"",location.pathname)}catch(e){}
+render();
+
+</script>
+</body>
+</html>

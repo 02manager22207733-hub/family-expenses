@@ -94,7 +94,7 @@ main{max-width:640px;margin:0 auto;padding:14px 14px 112px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
 .tile{display:flex;flex-direction:column;gap:4px;padding:16px 14px;border-radius:20px;text-decoration:none;color:var(--pt);background:#f6dfa4;border:1.5px solid var(--pt);box-shadow:3px 3px 0 var(--pt)}
 .tile:active{transform:translate(3px,3px);box-shadow:none}
-.tile.t1{background:#f0cfae}.tile b{font-size:18px;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.05em}.tile small{opacity:.8}
+.tile.t1{background:#f0cfae}.tile.t2{background:#e4dcb0}.tile.t3{background:#ecc9b8}.tile b{font-size:18px;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.05em}.tile small{opacity:.8}
 .tile .ic{width:44px;height:44px;stroke-width:1.5}.tile .ic .f{fill:#fffaf0}
 .tile.more{background:none;border:1.5px dashed var(--mut);box-shadow:none;color:var(--mut);align-items:center;justify-content:center;text-align:center}
 .te{font-size:34px;line-height:1.1}
@@ -133,9 +133,17 @@ a.go:active{transform:translate(2px,2px);box-shadow:none}
   <div id="bkwarn"></div>
  </section>
  <section id="v_bk" hidden>
-  <h2>備份狀態</h2>
+  <h2>一次備份全部</h2>
+  <div class="card" style="border-left-color:var(--g)">
+   <p class="mut" style="margin:0">把家庭支出、工時表、密碼本、待辦事項，連同主畫面的設定和圖片，存成<b>同一個檔案</b>。</p>
+   <p class="mut" id="allbk" style="margin:6px 0 0"></p>
+   <button class="w" id="bkAll">💾 一次備份全部</button>
+   <button class="w" id="rsAll" style="background:var(--card);color:var(--tx);border-color:var(--bd);box-shadow:2px 2px 0 var(--sh)">📂 從全備份還原</button>
+   <p class="mut" style="margin:10px 0 0;font-size:12.5px">按了會跳出分享選單，選「儲存到檔案」。還原全備份時，小金庫的進入密碼也會一起還原成備份當時的密碼。密碼本有設主密碼的話，在備份檔裡也是加密的；沒設的話，備份檔裡的密碼看得到，請放在安全的地方。</p>
+  </div>
+  <h2>各功能備份狀態</h2>
   <div class="card" id="bk"></div>
-  <p class="mut">資料只存在這支手機的瀏覽器裡，建議至少每兩週備份一次。按「去備份」會打開該功能的設定頁。</p>
+  <p class="mut">資料只存在這支手機的瀏覽器裡，建議至少每兩週備份一次。也可以按「去備份」，只備份單一功能。</p>
  </section>
  <section id="v_set" hidden>
   <h2>主畫面設定</h2>
@@ -175,8 +183,17 @@ a.go:active{transform:translate(2px,2px);box-shadow:none}
 // 要新增功能：在這裡加一行，再放一個對應的 html 檔案就好
 const FEATURES=[
   {i:"bag",n:"家庭支出",d:"支出、收入、保險、股票",h:"money.html"},
-  {i:"clock",n:"工時表",d:"上下班時數、薪水、年假",h:"work.html"}
+  {i:"clock",n:"工時表",d:"上下班時數、薪水、年假",h:"work.html"},
+  {i:"key",n:"密碼本",d:"帳號密碼、分類、一鍵複製",h:"pass.html"},
+  {i:"todo",n:"待辦事項",d:"清單、到期日、重複提醒",h:"todo.html"}
 ];
+const ljson=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+function liveSub(h){
+  if(h==="pass.html"){const v=ljson("vault_v1"),n=v.enc?v.n:((v.data||{}).items||[]).length;return n?`${n} 筆帳號${v.enc?"・🔐 已加密":""}`:""}
+  if(h==="todo.html"){const t=new Date(),d=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"),L=(ljson("todo_v1").items||[]).filter(x=>!x.done&&x.due);
+    const od=L.filter(x=>x.due<d).length,td=L.filter(x=>x.due===d).length;return od||td?`今天 ${td} 件${od?`・⚠️ 過期 ${od} 件`:""}`:""}
+  return"";
+}
 /* 復古線條圖示（三頁共用） */
 const ICONS={
  home:'<path class="f" d="M10 20v-5.5h4V20z"/><path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M5.8 9.6V20h12.4V9.6"/><path d="M10 20v-5.5h4V20"/><path d="M15.6 6.2V3.6h2.2v4.4"/>',
@@ -212,6 +229,11 @@ function bannerHTML(key,mode,img,raw,def){
 const BMODES=[["msg","只有話"],["img","只有圖片"],["both","圖片＋話"]];
 /* 依照片比例縮小（寬最多 1000），回傳 jpeg dataURL */
 function shrinkImg(file,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1000/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.82))};im.src=r.result};r.readAsDataURL(file)}
+ICONS.key='<circle class="f" cx="8" cy="15" r="4.5"/><circle cx="8" cy="15" r="4.5"/><circle cx="8" cy="15" r="1.4"/><path d="M11.3 11.8 20 3.5M16.5 7l2.5 2.5M14.2 9.3l2 2"/>';
+ICONS.todo='<rect class="f" x="4" y="4" width="16" height="16.5" rx="2"/><rect x="4" y="4" width="16" height="16.5" rx="2"/><path d="m7.3 9 1.6 1.6 2.6-2.8M13.5 9.5h3.5M7.3 15l1.6 1.6 2.6-2.8M13.5 15.5h3.5"/><path d="M9 2.5h6v3H9z"/>';
+ICONS.plus='<circle class="f" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v8.4M7.8 12h8.4"/>';
+ICONS.sun='<circle class="f" cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>';
+ICONS.done='<circle class="f" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="m8 12.3 2.8 2.8L16.3 9.3"/>';
 
 const HBAR=[["main","home","主畫面"],["bk","floppy","備份"],["set","gear","設定"],["lock","lock","鎖定"]];
 let view="main";
@@ -263,7 +285,7 @@ function line(name,d,href){
   const msg=n===null?`<p class="late">還沒備份過</p>`:n>14?`<p class="late">上次備份 ${t}（已超過 ${n} 天）</p>`:`<p class="mut">上次備份 ${t}・${n} 天前</p>`;
   return `<div class="bkrow"><div class="m"><b>${name}</b>${msg}</div><a class="go" href="${href}">去備份 ›</a></div>`;
 }
-function bkLines(){return [["家庭支出",expData().lastBackup,"money.html#set"],["工時表",ls("wh_bk"),"work.html#set"]]}
+function bkLines(){return [["家庭支出",expData().lastBackup,"money.html#set"],["工時表",ls("wh_bk"),"work.html#set"],["密碼本",ljson("vault_v1").lastBackup,"pass.html#set"],["待辦事項",ljson("todo_v1").lastBackup,"todo.html#set"]]}
 function go(v){
   if(v==="lock"){try{sessionStorage.removeItem("hub_ok")}catch(e){}view="main";showGate();return}
   view=v;["main","bk","set"].forEach(x=>$("v_"+x).hidden=x!==v);
@@ -274,7 +296,7 @@ function go(v){
 function openHub(){
   $("gate").hidden=true;$("hub").hidden=false;$("hbar").hidden=false;$("toplock").hidden=false;
   drawBanner();
-  $("tiles").innerHTML=FEATURES.map((f,i)=>`<a class="tile t${i%2}" href="${f.h}">${ico(f.i)}<b>${esc(f.n)}</b><small>${esc(f.d)}</small></a>`).join("")+`<div class="tile more"><span class="te">＋</span><small>更多功能，敬請期待</small></div>`;
+  $("tiles").innerHTML=FEATURES.map((f,i)=>`<a class="tile t${i%4}" href="${f.h}">${ico(f.i)}<b>${esc(f.n)}</b><small>${esc(liveSub(f.h)||f.d)}</small></a>`).join("")+`<div class="tile more" style="grid-column:1/-1;min-height:70px"><span class="te">＋</span><small>更多功能，敬請期待</small></div>`;
   const L=bkLines();
   $("bk").innerHTML=L.map(x=>line(...x)).join("");
   const late=L.filter(x=>isLate(x[1]));
@@ -318,6 +340,43 @@ $("svPw").onclick=async()=>{
   if(v){const s=rnd();lw("hub_lock",JSON.stringify({s,h:await hp(v,s)}))}
   lw("hub_hint",$("nhint").value.trim());$("npw").value="";toast("已更新 ✅");
 };
+/* ===== 一次備份全部／從全備份還原 ===== */
+const ALLK=k=>["familyExpenses.v2","workhours_v1","workhours_cfg","vault_v1","todo_v1","wh_bk","wh_df","wh_img"].includes(k)||k.startsWith("hub_");
+const ymdNow=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function setJ(k,f){try{const o=JSON.parse(localStorage.getItem(k));if(o){f(o);localStorage.setItem(k,JSON.stringify(o))}}catch(e){}}
+async function shareSave(name,txt){const b=new Blob([txt],{type:"application/json"});
+  try{const f=new File([b],name,{type:"application/json"});if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:name});return true}catch(e){if(e&&e.name==="AbortError")return false}}}catch(e){}
+  const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}
+function allSummary(d){const j=k=>{try{return JSON.parse(d[k])||{}}catch(e){return{}}},m=j("familyExpenses.v2"),w=j("workhours_v1"),v=j("vault_v1"),t=j("todo_v1"),L=[];
+  if(d["familyExpenses.v2"])L.push(`家庭支出：日常 ${(m.items||[]).length} 筆、固定 ${(m.fixed||[]).length} 項、收入 ${(m.inc||[]).length} 筆`);
+  if(d["workhours_v1"])L.push(`工時表：${Object.keys(w.days||{}).length} 天的記錄`);
+  if(d["vault_v1"])L.push(`密碼本：${v.enc?(v.n||0)+" 筆（已加密）":((v.data||{}).items||[]).length+" 筆"}`);
+  if(d["todo_v1"])L.push(`待辦事項：${(t.items||[]).length} 件`);
+  return L}
+function allbkTxt(){const d=ls("hub_allbk");$("allbk").textContent=d?"上次全部備份："+d.split("-").join("/"):"還沒有一次備份全部過"}
+$("bkAll").onclick=async()=>{
+  const day=ymdNow(),keep={};
+  // 先把各功能的「上次備份」改成今天（取消時改回來）
+  [["familyExpenses.v2","lastBackup"],["vault_v1","lastBackup"],["todo_v1","lastBackup"]].forEach(([k,f])=>{keep[k]=ls(k);setJ(k,o=>o[f]=day)});
+  keep.wh_bk=ls("wh_bk");keep.hub_allbk=ls("hub_allbk");lw("wh_bk",day);lw("hub_allbk",day);
+  const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(ALLK(k))data[k]=localStorage.getItem(k)}
+  const ok=await shareSave("小金庫全備份-"+day+".json",JSON.stringify({kind:"xiaojinku-all",v:1,saved:new Date().toISOString(),data}));
+  if(!ok){Object.entries(keep).forEach(([k,v])=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}});return}
+  allbkTxt();openHub();go("bk");toast("全部備份好了 💾（"+allSummary(data).length+" 個功能）");
+};
+$("rsAll").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept=".json,application/json";
+  i.onchange=()=>{const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{
+    let x;try{x=JSON.parse(r.result);if(x.kind!=="xiaojinku-all"||!x.data)throw 0}catch(e){toast("這不是「一次備份全部」的檔案");return}
+    const L=allSummary(x.data),when=(x.saved||"").slice(0,10).split("-").join("/");
+    if(!confirm("這個全備份（"+when+"）裡有：\n\n"+L.join("\n")+"\n\n還原會覆蓋這支手機目前所有功能的資料，小金庫的進入密碼也會變回備份當時的密碼。確定嗎？"))return;
+    const old=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(ALLK(k))old.push(k)}
+    old.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+    let bad=0;Object.entries(x.data).forEach(([k,v])=>{if(ALLK(k)){try{localStorage.setItem(k,v)}catch(e){bad++}}});
+    if(bad)alert("有部分資料太大存不進去（可能是圖片），其他都已還原。");
+    try{sessionStorage.setItem("hub_ok","1")}catch(e){}
+    alert("還原完成！\n\n・小金庫的進入密碼已變回備份當時的密碼"+(x.data.hub_hint?"（提示："+x.data.hub_hint+"）":"")+"\n・密碼本如果有主密碼，請用備份當時的主密碼解鎖");location.reload();
+  };r.readAsText(f)};i.click()};
+allbkTxt();
 $("hbar").onclick=e=>{const b=e.target.closest("button[data-v]");if(b)go(b.dataset.v)};
 $("nhint").value=ls("hub_hint")||"";
 let okNow=false;try{okNow=sessionStorage.getItem("hub_ok")==="1"}catch(e){}
