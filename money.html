@@ -143,6 +143,7 @@ a.tel{color:var(--v);font-weight:700}
 .item small a{font-weight:700}
 .bar.est i{background:repeating-linear-gradient(135deg,var(--g) 0 5px,rgba(229,181,79,.35) 5px 10px)}.bar.est .v{color:var(--mut)}
 button.bar.mb{flex-wrap:wrap;row-gap:0}.bkd{flex-basis:100%;color:var(--mut);font-size:12px;padding-left:2px;text-align:left}
+.hsum{background:var(--g);color:#3a2418;border:1.5px solid var(--pt);border-radius:14px;padding:10px 12px;margin-bottom:6px;box-shadow:2px 2px 0 var(--pt)}.hsum small{display:block;font-weight:700;opacity:.85}.hsum b{display:block;font-size:24px;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}.hsum span{display:block;font-size:12.5px;opacity:.85}
 .hnote{font-size:12px;color:var(--mut);font-weight:400;font-family:"Noto Sans TC","PingFang TC",sans-serif;letter-spacing:0}
 </style>
 </head>
@@ -294,7 +295,7 @@ function nextDue(f){const d=new Date();let y=d.getFullYear(),m=d.getMonth()+1;
 /* ===== 篩選：年份／月份／人員 ===== */
 const FL={};
 function flt(pg){if(!FL[pg]){const d=new Date();FL[pg]={y:d.getFullYear(),m:d.getMonth()+1,w:""}}return FL[pg]}
-function years(){const s=new Set([new Date().getFullYear()]);
+function years(){const NY=new Date().getFullYear(),s=new Set([NY]);for(let y=NY-15;y<NY;y++)s.add(y);
   S.items.forEach(x=>s.add(+x.date.slice(0,4)));S.inc.forEach(x=>s.add(+x.date.slice(0,4)));S.stk.forEach(x=>x.date&&s.add(+x.date.slice(0,4)));
   Object.keys(S.paid).forEach(k=>s.add(+k.split("|")[1].slice(0,4)));S.fixed.forEach(f=>f.start&&s.add(+f.start.slice(0,4)));
   return[...s].filter(Boolean).sort((a,b)=>b-a)}
@@ -466,7 +467,7 @@ function income(){
    <label>備註（選填）</label><input id="n_note" placeholder="例如：年終獎金"><button class="w" data-act="addInc">＋ 新增收入</button></div>
   <h2>📈 收入總覽</h2><div class="card m">${fltBar("income")}<div class="big">${perTxt(F)}：$${fmt(rows.reduce((s,x)=>s+x.amt,0))}</div>
    ${rows.length?`<div class="subh">各類別</div>${bars(by)}${F.w?"":`<div class="subh">各人員</div>${bars(bw)}`}`:""}</div>
-  <div class="card">${rows.length?rows.map(x=>`<div class="item"><div class="m"><b>${esc(x.cat)}${x.stock?"・"+esc(x.stock):""}</b><small>${x.date.slice(5).replace("-","/")}・${esc(x.who)}${x.note?"・"+esc(x.note):""}</small></div><b>$${fmt(x.amt)}</b><button class="x" data-act="delInc" data-id="${x.id}">🗑</button></div>`).join(""):'<div class="empty">這段期間沒有收入</div>'}</div>`;
+  <div class="card">${rows.length?rows.map(x=>`<div class="item"><div class="m"><b>${esc(x.cat)}${x.stock?"・"+esc(x.stock):""}</b><small>${x.date.slice(5).replace("-","/")}・${esc(x.who)}${x.note?"・"+esc(x.note):""}</small></div><b>$${fmt(x.amt)}</b><button class="x" data-act="editInc" data-id="${x.id}" aria-label="修改">✏️</button><button class="x" data-act="delInc" data-id="${x.id}" aria-label="刪除">🗑</button></div>`).join(""):'<div class="empty">這段期間沒有收入</div>'}</div>`;
 }
 
 /* ===== 保險 ===== */
@@ -515,6 +516,10 @@ function stkCalc(pf){const s={qty:$(pf+"qty").value,unit:$(pf+"unit").value,freq
 function readStk(pf){const n=$(pf+"name").value.trim(),c=$(pf+"code").value.trim();if(!n&&!c){$(pf+"name").focus();return null}
   const q=parseFloat($(pf+"qty").value)||0;if(!(q>0)){$(pf+"qty").focus();return null}
   return{who:$(pf+"who").value,date:$(pf+"date").value||today(),name:n,code:c,qty:q,unit:$(pf+"unit").value,price:parseFloat($(pf+"price").value)||0,total:parseFloat($(pf+"total").value)||0,manual:!!$(pf+"total").dataset.man,freq:$(pf+"freq").value,mo:+$(pf+"mo").value||1}}
+function holdSum(L){const T=L.reduce((s,x)=>s+(+x.total||0),0),bw={},bs={};
+  L.forEach(s=>{bw[s.who]=(bw[s.who]||0)+(+s.total||0);const k=stLabel(s);bs[k]=(bs[k]||0)+shares(s)});
+  const ws=Object.keys(bw);
+  return `<div class="hsum"><small>💰 總持股金額</small><b>$${fmt(T)}</b><span>${L.length} 筆・${Object.keys(bs).length} 檔股票・共 ${fmt(Object.values(bs).reduce((a,b)=>a+b,0))} 股</span>${ws.length>1?`<span>${ws.map(w=>esc(w)+" $"+fmt(bw[w])).join("・")}</span>`:""}</div>`}
 function stock(){
   const F=flt("stock"),P=S.stk.filter(s=>inPer(s.date||"0000-00",F)&&(!F.w||s.who===F.w)),by={},dv={};
   P.forEach(s=>by[stLabel(s)]=(by[stLabel(s)]||0)+(+s.total||0));
@@ -525,7 +530,7 @@ function stock(){
   <h2>📊 股票購入總覽</h2><div class="card m">${fltBar("stock")}<div class="big">${perTxt(F)} 買入：$${fmt(P.reduce((s,x)=>s+(+x.total||0),0))}</div>
    <div class="sumline mut"><span>${P.length} 筆</span><span>共 ${fmt(P.reduce((s,x)=>s+shares(x),0))} 股</span></div>${P.length?bars(by):'<div class="empty">這段期間沒有買入</div>'}
    <div class="subh">${F.y} 年已領股息：$${fmt(Object.values(dv).reduce((a,b)=>a+b,0))}</div>${Object.keys(dv).length?bars(dv):'<div class="empty">還沒有股息記錄</div>'}</div>
-  <h2>💼 我的持股</h2><div class="card">${L.length?L.map(s=>`<div class="item"><div class="m"><b>${esc(stLabel(s))}</b><small>${esc(s.who)}・${fmt(+s.qty)} ${s.unit}${s.price?"・每股 $"+s.price:""}・${(s.date||"").replace(/-/g,"/")}</small><small>${esc(s.freq)}：${divMonths(s).join("、")} 月</small></div><b>$${fmt(+s.total||0)}</b><button class="x" data-act="editStk" data-id="${s.id}" aria-label="修改">✏️</button><button class="x" data-act="delStk" data-id="${s.id}" aria-label="刪除">🗑</button></div>`).join(""):'<div class="empty">還沒有持股，從上面新增</div>'}</div>`;
+  <h2>💼 我的持股</h2><div class="card">${L.length?holdSum(L)+L.map(s=>`<div class="item"><div class="m"><b>${esc(stLabel(s))}</b><small>${esc(s.who)}・${fmt(+s.qty)} ${s.unit}${s.price?"・每股 $"+s.price:""}・${(s.date||"").replace(/-/g,"/")}</small><small>${esc(s.freq)}：${divMonths(s).join("、")} 月</small></div><b>$${fmt(+s.total||0)}</b><button class="x" data-act="editStk" data-id="${s.id}" aria-label="修改">✏️</button><button class="x" data-act="delStk" data-id="${s.id}" aria-label="刪除">🗑</button></div>`).join(""):'<div class="empty">還沒有持股，從上面新增</div>'}</div>`;
 }
 
 /* ===== 設定 ===== */
@@ -577,7 +582,7 @@ A.addFx=()=>{const n=val("x_name");if(!n){$("x_name").focus();toast("請填項�
   frm=st;save();draw(1);toast(`已新增「${n}」，${+st.slice(5)} 月記一筆待繳 ✅`)};
 A.editFx=t=>{const f=S.fixed.find(x=>x.id===t.dataset.id);if(f)editFx(f)};
 A.addSubRow=()=>$("e_subs").insertAdjacentHTML("beforeend",subRow({}));
-A.delSubRow=t=>{const r=t.closest(".srow");if(document.querySelectorAll("#e_subs .srow").length>1)r.remove();else r.querySelectorAll("input").forEach(i=>i.value="")};
+A.delSubRow=t=>{const r=t.closest(".srow");if(!confirm("確定刪除這一筆明細嗎？（按「儲存」後才會生效）"))return;if(document.querySelectorAll("#e_subs .srow").length>1)r.remove();else r.querySelectorAll("input").forEach(i=>i.value="")};
 A.saveFx=t=>{const f=S.fixed.find(x=>x.id===t.dataset.id);if(!f)return;const n=val("e_name");if(!n){$("e_name").focus();return}
   const st=$("e_start").value||f.start||curYM();
   const subs=[...document.querySelectorAll("#e_subs .srow")].map(r=>({id:uid(),label:r.querySelector(".s_label").value.trim(),amt:parseFloat(r.querySelector(".s_amt").value)||0,who:r.querySelector(".s_who").value})).filter(s=>s.amt>0||s.label);
@@ -588,14 +593,24 @@ A.delFx=t=>{const f=S.fixed.find(x=>x.id===t.dataset.id);if(!f||!confirm(`確定
 // 日常支出
 A.addItem=()=>{const n=val("d_name"),m=parseFloat($("d_amt").value);if(!n||!(m>0)){(n?$("d_amt"):$("d_name")).focus();return}
   const d=$("d_date").value||today();S.items.push({id:uid(),name:n,amt:m,who:$("d_who").value,date:d});Object.assign(flt("daily"),{y:+d.slice(0,4),m:+d.slice(5,7)});save();draw(1);toast("已新增 ✅")};
-A.delItem=t=>{S.items=S.items.filter(x=>x.id!==t.dataset.id);save();draw(1)};
+A.delItem=t=>{const x=S.items.find(i=>i.id===t.dataset.id);if(!x||!confirm(`確定刪除「${x.name} $${fmt(x.amt)}」（${x.date.slice(5).replace("-","/")}）嗎？`))return;S.items=S.items.filter(i=>i!==x);save();draw(1);toast("已刪除")};
 // 收入
 A.addInc=()=>{const c=$("n_cat").value,m=parseFloat($("n_amt").value);if(!c||c==="__new"){toast("請先選類別");return}if(!(m>0)){$("n_amt").focus();return}
   const st=/股/.test(c)?val("n_stock"):"",d=$("n_date").value||today();if(/股/.test(c)&&!st){$("n_stock").focus();return}
   S.inc.push({id:uid(),cat:c,amt:m,who:$("n_who").value,date:d,note:val("n_note"),stock:st});Object.assign(flt("income"),{y:+d.slice(0,4),m:+d.slice(5,7)});save();draw(1);toast("已新增收入 💰")};
-A.delInc=t=>{S.inc=S.inc.filter(x=>x.id!==t.dataset.id);save();draw(1)};
+A.delInc=t=>{const x=S.inc.find(i=>i.id===t.dataset.id);if(!x||!confirm(`確定刪除「${x.cat}${x.stock?"・"+x.stock:""} $${fmt(x.amt)}」（${x.date.slice(5).replace("-","/")}）嗎？`))return;closeSheet();S.inc=S.inc.filter(i=>i!==x);save();draw(1);toast("已刪除")};
 A.addCat=()=>{const v=val("ncat");if(v&&!S.incCats.includes(v)){S.incCats.push(v);save();draw(1);toast("已新增類別「"+v+"」")}else if(v)toast("已經有這個類別了")};
-A.delCat=t=>{S.incCats.splice(+t.dataset.i,1);save();draw(1)};
+A.editInc=t=>{const x=S.inc.find(i=>i.id===t.dataset.id);if(!x)return;const st=/股/.test(x.cat),stocks=[...new Set([...S.stk.map(stLabel),...S.inc.map(i=>i.stock).filter(Boolean)])];
+  openSheet("✏️ 修改收入",`<div class="row2"><div><label>類別</label><select id="ei_cat" data-act="eicat">${catOpts(S.incCats.includes(x.cat)?x.cat:S.incCats[0])}${S.incCats.includes(x.cat)?"":`<option selected>${esc(x.cat)}</option>`}</select></div><div><label id="ei_aml">${st?"股息金額":"金額"}</label><input id="ei_amt" type="number" inputmode="decimal" value="${x.amt}"></div></div>
+  <div id="ei_stw"${st?"":" hidden"}><label>哪一支股票</label><input id="ei_stock" list="stl2" value="${esc(x.stock||"")}"><datalist id="stl2">${stocks.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
+  <div class="row2"><div><label>誰的收入</label><select id="ei_who">${whoOpts(x.who)}</select></div><div><label>日期</label><input id="ei_date" type="date" value="${x.date}"></div></div>
+  <label>備註</label><input id="ei_note" value="${esc(x.note||"")}">
+  <button class="w g" data-act="saveInc" data-id="${x.id}">儲存</button><button class="w s" data-act="delInc" data-id="${x.id}">🗑 刪除這筆</button>`)};
+A.saveInc=t=>{const x=S.inc.find(i=>i.id===t.dataset.id);if(!x)return;const c=$("ei_cat").value,m=parseFloat($("ei_amt").value);
+  if(!c||c==="__new"){toast("請選類別");return}if(!(m>0)){$("ei_amt").focus();toast("請填金額");return}
+  const st=/股/.test(c)?$("ei_stock").value.trim():"";if(/股/.test(c)&&!st){$("ei_stock").focus();toast("請填股票");return}
+  Object.assign(x,{cat:c,amt:m,stock:st,who:$("ei_who").value,date:$("ei_date").value||x.date,note:$("ei_note").value.trim()});save();closeSheet();draw(1);toast("已更新 ✅")};
+A.delCat=t=>{const c=S.incCats[+t.dataset.i];if(!confirm(`確定刪除收入類別「${c}」嗎？\n已記的收入不會被刪掉。`))return;S.incCats.splice(+t.dataset.i,1);save();draw(1)};
 // 保險
 A.addIns=()=>{if(!S.members.length){toast("請先到設定新增家庭成員");return}const p=readIns("i_");if(!p)return;S.ins.push({id:uid(),...p});save();draw(1);toast("已新增保單 ✅")};
 A.editIns=t=>{const p=S.ins.find(x=>x.id===t.dataset.id);if(p)openSheet("✏️ 修改保單",insForm(p,"e_")+`<button class="w g" data-act="saveIns" data-id="${p.id}">儲存</button>`)};
@@ -613,14 +628,14 @@ A.saveDiv=t=>{const m=parseFloat($("v_amt").value);if(!(m>0)){$("v_amt").focus()
   S.inc.push({id:uid(),cat:stCat(),amt:m,who:$("v_who").value,date:$("v_date").value||today(),note:"股息",stock:t.dataset.k});save();closeSheet();draw(1);toast("已記入收入 💰")};
 // 設定
 A.addPay=()=>{const v=val("np");if(v&&!S.pays.includes(v)){S.pays.push(v);save();draw(1)}};
-A.delPay=t=>{S.pays.splice(+t.dataset.i,1);save();draw(1)};
-A.imgclr=t=>{S[t.dataset.k]="";save();draw(1)};
-A.tabclr=t=>{const o=S.tabx[t.dataset.id];if(o)delete o.img;save();draw(1)};
+A.delPay=t=>{const p=S.pays[+t.dataset.i];if(!confirm(`確定刪除付款方式「${p}」嗎？\n已設定的項目不受影響。`))return;S.pays.splice(+t.dataset.i,1);save();draw(1)};
+A.imgclr=t=>{if(!confirm("確定移除這張圖片嗎？"))return;S[t.dataset.k]="";save();draw(1)};
+A.tabclr=t=>{if(!confirm("確定移除這個自訂圖示，改回預設嗎？"))return;const o=S.tabx[t.dataset.id];if(o)delete o.img;save();draw(1)};
 A.xls=()=>exportXls();
 A.backup=()=>backup();
 A.rsPick=()=>$("rsIn").click();
 A.addMember=()=>{const v=val("nm");if(v&&!S.members.includes(v)){S.members.push(v);save();draw(1)}};
-A.delMember=t=>{S.members.splice(+t.dataset.i,1);save();draw(1)};
+A.delMember=t=>{const m=S.members[+t.dataset.i];if(!confirm(`確定刪除家庭成員「${m}」嗎？\n已記的支出和收入不會被刪掉。`))return;S.members.splice(+t.dataset.i,1);save();draw(1)};
 document.addEventListener("click",e=>{const t=e.target.closest("button[data-act]");if(!t)return;const f=A[t.dataset.act];if(f)f(t)});
 document.addEventListener("change",e=>{
   const t=e.target.closest("[data-act]");if(!t)return;const a=t.dataset.act;
@@ -635,6 +650,8 @@ document.addEventListener("change",e=>{
       if(n&&!S.incCats.includes(n)){S.incCats.push(n);save()}
       t.innerHTML=catOpts(n&&S.incCats.includes(n)?n:(S.incCats[0]||""));if(n)toast("已新增類別「"+n+"」")}
     const st=/股/.test(t.value);$("n_stw").hidden=!st;$("n_aml").textContent=st?"股息金額":"金額"}
+  if(a==="eicat"){if(t.value==="__new"){const n=(prompt("新的收入類別名稱")||"").trim();if(n&&!S.incCats.includes(n)){S.incCats.push(n);save()}t.innerHTML=catOpts(n&&S.incCats.includes(n)?n:S.incCats[0])}
+    const st=/股/.test(t.value);$("ei_stw").hidden=!st;$("ei_aml").textContent=st?"股息金額":"金額"}
   if(a==="tabe"||a==="tabt"){const id=t.dataset.id,k=a==="tabe"?"e":"t",o=S.tabx[id]=S.tabx[id]||{};const v=t.value.trim();if(v&&!(k==="t"&&v===PAGES[id][1]))o[k]=v;else delete o[k];save();nav()}
   if(a==="himg"&&t.files[0])shrinkImg(t.files[0],d=>{S.himg=d;if((S.bmode||"msg")==="msg")S.bmode="img";save();draw(1);toast("圖片已更新 🎉")});
   if(a==="tabimg"&&t.files[0])pickTabImg(t.files[0],t.dataset.id);
