@@ -143,6 +143,9 @@ a.tel{color:var(--v);font-weight:700}
 .item small a{font-weight:700}
 .bar.est i{background:repeating-linear-gradient(135deg,var(--g) 0 5px,rgba(229,181,79,.35) 5px 10px)}.bar.est .v{color:var(--mut)}
 button.bar.mb{flex-wrap:wrap;row-gap:0}.bkd{flex-basis:100%;color:var(--mut);font-size:12px;padding-left:2px;text-align:left}
+.ytot{background:var(--g);color:#3a2418;border:1.5px solid var(--pt);border-radius:14px;padding:10px 12px;margin:4px 0 2px;box-shadow:2px 2px 0 var(--pt)}.ytot small{display:block;font-weight:700;opacity:.85}.ytot b{display:block;font-size:26px;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}.ytot span{display:block;font-size:12.5px;opacity:.85}
+button.bar.cur{background:var(--bd)}button.bar.cur .n{font-weight:800}
+.subh{scroll-margin-top:70px}
 .hsum{background:var(--g);color:#3a2418;border:1.5px solid var(--pt);border-radius:14px;padding:10px 12px;margin-bottom:6px;box-shadow:2px 2px 0 var(--pt)}.hsum small{display:block;font-weight:700;opacity:.85}.hsum b{display:block;font-size:24px;font-family:"Noto Serif TC","Songti TC","PMingLiU",serif}.hsum span{display:block;font-size:12.5px;opacity:.85}
 .hnote{font-size:12px;color:var(--mut);font-weight:400;font-family:"Noto Sans TC","PingFang TC",sans-serif;letter-spacing:0}
 </style>
@@ -457,6 +460,23 @@ function daily(){
 const stCat=()=>{let c=S.incCats.find(x=>/股/.test(x));if(!c){c="股票收入";S.incCats.push(c)}return c};
 const stLabel=s=>((s.code?s.code+" ":"")+s.name).trim();
 function catOpts(v){return sel(S.incCats,v)+`<option value="__new">＋ 新增類別…</option>`}
+/* 年度總收入：年份、人員跟著選單；月份不影響（固定看整年） */
+function incYear(F){
+  const Y=F.y,d=new Date(),NY=d.getFullYear(),NM=d.getMonth()+1,ok=x=>!F.w||x.who===F.w;
+  const mm=Array(12).fill(0),cat={};let tot=0,prev=0,prevAll=0,prevHas=false;
+  const lim=Y===NY?NM:12;   // 今年只跟去年同期比
+  S.inc.forEach(x=>{if(!ok(x))return;const y=+x.date.slice(0,4),m=+x.date.slice(5,7);
+    if(y===Y){mm[m-1]+=x.amt;tot+=x.amt;cat[x.cat]=(cat[x.cat]||0)+x.amt}
+    else if(y===Y-1){prevHas=true;prevAll+=x.amt;if(m<=lim)prev+=x.amt}});
+  const months=Y<NY?12:Y===NY?NM:0,mx=Math.max(1,...mm);
+  let cmp="";
+  if(prevHas){const df=tot-prev,pc=prev?df/prev*100:null;
+    cmp=`<p class="${df<0?"late":"ok"}" style="margin:4px 0 0;font-size:14px">${df>=0?"▲":"▼"} 比 ${Y-1} 年${Y===NY&&NM<12?`同期（1–${NM} 月）`:""}${df>=0?"多":"少"} $${fmt(Math.abs(df))}${pc!=null?`（${df>=0?"+":"−"}${Math.abs(pc).toFixed(1)}%）`:""}</p>`+(Y===NY&&NM<12?`<p class="mut" style="margin:2px 0 0;font-size:12.5px">${Y-1} 年全年 $${fmt(prevAll)}</p>`:"")}
+  const mb=mm.map((v,i)=>{const fut=Y===NY&&i+1>NM||Y>NY;return `<button class="bar${F.m===i+1?" cur":""}${fut?" est":""}" data-act="incm" data-i="${i}"><span class="n">${i+1}月</span><span class="t"><i style="width:${v/mx*100}%"></i></span><span class="v">$${fmt(v)}</span><span class="gt">›</span></button>`}).join("");
+  return `<div class="ytot"><small>💰 ${Y} 年總收入${F.w?"・"+esc(F.w):""}</small><b>$${fmt(tot)}</b>${months?`<span>每月平均 $${fmt(tot/months)}${Y===NY?`（算到 ${NM} 月）`:""}</span>`:""}</div>${cmp}
+  <div class="subh">各月份收入<span class="mut" style="font-weight:400;font-size:12px">（點月份看明細）</span></div>${mb}
+  ${tot?`<div class="subh">各類別全年合計</div>${bars(cat,0,"",1)}`:""}`;
+}
 function income(){
   const F=flt("income"),rows=S.inc.filter(x=>inPer(x.date,F)&&(!F.w||x.who===F.w)).sort((a,b)=>b.date.localeCompare(a.date)),by={},bw={};
   rows.forEach(x=>{by[x.cat]=(by[x.cat]||0)+x.amt;bw[x.who]=(bw[x.who]||0)+x.amt});
@@ -465,7 +485,7 @@ function income(){
    <div id="n_stw"${isSt(cat0)?"":" hidden"}><label>哪一支股票</label><input id="n_stock" list="stl" placeholder="例如：0056 元大高股息"><datalist id="stl">${stocks.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
    <div class="row2"><div><label>誰的收入</label><select id="n_who">${whoOpts(S.members[0]||"全家")}</select></div><div><label>日期</label><input id="n_date" type="date" value="${today()}"></div></div>
    <label>備註（選填）</label><input id="n_note" placeholder="例如：年終獎金"><button class="w" data-act="addInc">＋ 新增收入</button></div>
-  <h2>📈 收入總覽</h2><div class="card m">${fltBar("income")}<div class="big">${perTxt(F)}：$${fmt(rows.reduce((s,x)=>s+x.amt,0))}</div>
+  <h2>📈 收入總覽</h2><div class="card m">${fltBar("income")}${incYear(F)}<div class="subh" style="margin-top:16px">📅 選擇的期間</div><div class="big">${perTxt(F)}：$${fmt(rows.reduce((s,x)=>s+x.amt,0))}</div>
    ${rows.length?`<div class="subh">各類別</div>${bars(by)}${F.w?"":`<div class="subh">各人員</div>${bars(bw)}`}`:""}</div>
   <div class="card">${rows.length?rows.map(x=>`<div class="item"><div class="m"><b>${esc(x.cat)}${x.stock?"・"+esc(x.stock):""}</b><small>${x.date.slice(5).replace("-","/")}・${esc(x.who)}${x.note?"・"+esc(x.note):""}</small></div><b>$${fmt(x.amt)}</b><button class="x" data-act="editInc" data-id="${x.id}" aria-label="修改">✏️</button><button class="x" data-act="delInc" data-id="${x.id}" aria-label="刪除">🗑</button></div>`).join(""):'<div class="empty">這段期間沒有收入</div>'}</div>`;
 }
@@ -569,6 +589,7 @@ A.lock=()=>showCover();
 A.work=()=>{location.href="work.html"};
 A.mem=t=>memDetail(t.dataset.k);
 A.ymon=t=>monDetail(ry,+t.dataset.i);
+A.incm=t=>{const F=flt("income"),m=+t.dataset.i+1;F.m=F.m===m?0:m;draw(1);setTimeout(()=>{const e=document.querySelector(".subh+.big")||null;const h=[...document.querySelectorAll(".subh")].find(x=>x.textContent.includes("選擇的期間"));if(h)h.scrollIntoView({behavior:"smooth",block:"start"})},60)};
 A.bmode=t=>{S.bmode=t.dataset.m;if(S.bmode!=="msg"&&!S.himg)toast("請先在下面上傳圖片");save();draw(1)};
 A.bill=t=>{const v=parseFloat(t.closest(".item").querySelector("input").value)||0;if(v>0)S.bill[t.dataset.k]=v;else delete S.bill[t.dataset.k];save();draw(1);toast("已記下金額 ✅")};
 A.pay=t=>{S.paid[t.dataset.k]=parseFloat(t.closest(".item").querySelector("input").value)||0;save();draw(1)};
