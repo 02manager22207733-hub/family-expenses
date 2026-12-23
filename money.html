@@ -164,6 +164,9 @@ const KEY="familyExpenses.v2";
 const CY=["月繳","兩個月繳","年繳"],MUL={"月繳":1,"兩個月繳":.5,"年繳":1/12};
 const IC={"水費":"🚿","電費":"💡","瓦斯費":"🔥","手機費":"📱","網路費":"🌐","保險費":"🛡️","車險":"🚗","房屋稅":"🏠","燃料稅":"⛽","牌照稅":"🪪","年稅":"📅","車貸":"🚙","房貸":"🏡","停車位費用":"🅿️","管理費":"🏢"};
 const COMMON=["水費","電費","瓦斯費","手機費","網路費","車險","房屋稅","燃料稅","牌照稅","車貸","房貸","停車位費用","管理費"];
+/* 新增固定支出的範例（可在設定裡自己改）：名稱、圖示、每次金額、週期、是否變動 */
+const DFX=()=>COMMON.map(n=>({id:uid(),n,e:IC[n]||"💰",amt:0,cy:/水|電|瓦斯/.test(n)?"兩個月繳":/稅|車險/.test(n)?"年繳":"月繳",var:/水|電|瓦斯/.test(n)}));
+const fxIcon=n=>{const t=(S.fxTpl||[]).find(x=>x.n===n);return(t&&t.e)||IC[n]||"💰"};
 /* 復古線條圖示（三頁共用） */
 const ICONS={
  home:'<path class="f" d="M10 20v-5.5h4V20z"/><path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M5.8 9.6V20h12.4V9.6"/><path d="M10 20v-5.5h4V20"/><path d="M15.6 6.2V3.6h2.2v4.4"/>',
@@ -229,7 +232,7 @@ const famt=f=>(f.subs||[]).reduce((s,x)=>s+(+x.amt||0),0);
 
 function mig(){
   ["fixed","ins","items","inc","stk","members"].forEach(k=>S[k]=S[k]||[]);
-  S.paid=S.paid||{};S.bill=S.bill||{};S.gone=S.gone||{};S.pays=S.pays||[...PAY];S.incCats=S.incCats||[...DCATS];S.hint=S.hint||"";
+  S.paid=S.paid||{};S.bill=S.bill||{};S.gone=S.gone||{};if(!Array.isArray(S.fxTpl))S.fxTpl=DFX();S.pays=S.pays||[...PAY];S.incCats=S.incCats||[...DCATS];S.hint=S.hint||"";
   if(S.himg===undefined)S.himg=S.img||"";
   S.fixed.forEach(f=>{f.day=f.day||1;f.mo=f.mo||1;if(!f.subs)f.subs=(!f.auto&&+f.amt>0)?[{id:uid(),label:"",amt:+f.amt,who:f.who||"全家"}]:[]});
   S.ins.forEach(p=>{p.day=p.day||1;p.mo=p.mo||1;if(p.agName==null){p.agName=p.ag||"";p.agTel=""}});
@@ -276,7 +279,7 @@ function dueIn(it,m){return it.cycle==="月繳"||(it.cycle==="兩個月繳"?(((m
 function payName(k){const [t,i]=k.split("|")[0].split(":");const o=t==="f"?S.fixed.find(f=>f.id===i):S.ins.find(p=>p.id===i);return o?(t==="p"?o.who+"・":"")+o.name:(S.gone[i]||"（已刪除項目）")}
 function dueList(y,m){
   const k=ymOf(y,m),L=[];
-  S.fixed.forEach(f=>{if((!f.start||k>=f.start)&&dueIn(f,m))L.push({key:"f:"+f.id+"|"+k,t:"f",id:f.id,ym:k,name:f.name,e:IC[f.name]||"💰",amt:est(f),day:f.day,pay:f.pay||""})});
+  S.fixed.forEach(f=>{if((!f.start||k>=f.start)&&dueIn(f,m))L.push({key:"f:"+f.id+"|"+k,t:"f",id:f.id,ym:k,name:f.name,e:fxIcon(f.name),amt:est(f),day:f.day,pay:f.pay||""})});
   S.ins.forEach(p=>{if((!p.start||k>=p.start)&&dueIn(p,m))L.push({key:"p:"+p.id+"|"+k,t:"p",id:p.id,ym:k,name:p.who+"・"+p.name,e:"🛡️",amt:+p.amt||0,day:p.day,pay:p.pay||""})});
   // 項目刪除後，已繳的記錄仍保留
   Object.keys(S.paid).forEach(key=>{if(key.split("|")[1]===k&&!L.some(x=>x.key===key)){const [t,id]=key.split("|")[0].split(":");L.push({key,t,id,ym:k,name:payName(key),e:t==="p"?"🛡️":"💰",amt:S.paid[key],day:31,pay:"",gone:1})}});
@@ -410,10 +413,10 @@ function yearRep(){
 /* ===== 固定支出 ===== */
 function fixed(){
   const cm=curYM(),F=flt("fixed"),[fy,fm]=frm.split("-").map(Number),R=dueList(fy,fm).filter(x=>x.t==="f");
-  const quick=COMMON.filter(n=>!S.fixed.some(f=>f.name===n));
+  const quick=S.fxTpl.map((x,i)=>[x,i]).filter(([x])=>!S.fixed.some(f=>f.name===x.n));
   let h=`<h2>📌 固定支出</h2><div class="card m"><b>新增固定支出</b>
    <label>項目名稱</label><input id="x_name" placeholder="例如：電費">
-   ${quick.length?`<div class="chips">${quick.map(n=>`<button class="qk" data-act="qname" data-n="${esc(n)}">${IC[n]||"💰"} ${esc(n)}</button>`).join("")}</div>`:""}
+   <div class="chips">${quick.map(([x,i])=>`<button class="qk" data-act="qname" data-i="${i}">${esc(x.e||"💰")} ${esc(x.n)}</button>`).join("")}<button class="qk" data-act="goFxTpl">✏️ 編輯範例</button></div>
    <div class="row2"><div><label>每次金額</label><input id="x_amt" type="number" inputmode="decimal" placeholder="0"></div><div><label>誰付</label><select id="x_who">${whoOpts("全家")}</select></div>
    <div><label>繳費週期</label><select id="x_cy">${sel(CY,"月繳")}</select></div><div><label>第一次繳費月份</label><input id="x_start" type="month" value="${cm}"></div>
    <div><label>每月幾號前繳</label><input id="x_day" type="number" inputmode="numeric" min="1" max="31" value="1"></div><div><label>付款方式</label><select id="x_pay" data-act="paysel">${payOpts("")}</select></div></div>
@@ -430,7 +433,7 @@ function fixed(){
   h+=`<h2>📈 固定支出總覽</h2><div class="card m">${fltBar("fixed")}<div class="big">${perTxt(F)}：$${fmt(tp+tu)}</div><div class="sumline mut"><span>已繳 $${fmt(tp)}</span><span>待繳／預估 $${fmt(tu)}</span></div>
    <div class="subh">各項目</div>${bars(by)}${F.w?"":`<div class="subh">各人員</div>${bars(bw)}`}</div>`;
   h+=`<h2>🗂️ 我的固定項目</h2><div class="card">${S.fixed.length?S.fixed.map(f=>{const who=[...new Set(f.subs.map(s=>s.who))].join("、")||f.who||"全家";
-    return `<div class="item"><div class="m"><b>${IC[f.name]||"💰"} ${esc(f.name)}</b><small>${esc(f.cycle)}・${f.day} 號前・下次 ${nextDue(f)}${f.pay?"・"+esc(f.pay):""}</small><small>👤 ${esc(who)}</small></div><b>$${fmt(est(f))}${f.var?'<small style="display:block;font-weight:400;color:var(--mut);text-align:right">預估</small>':""}</b><button class="x" data-act="editFx" data-id="${f.id}" aria-label="修改">✏️</button><button class="x" data-act="delFx" data-id="${f.id}" aria-label="刪除">🗑</button></div>`}).join(""):'<div class="empty">還沒有固定項目，從上面新增</div>'}</div>`;
+    return `<div class="item"><div class="m"><b>${fxIcon(f.name)} ${esc(f.name)}</b><small>${esc(f.cycle)}・${f.day} 號前・下次 ${nextDue(f)}${f.pay?"・"+esc(f.pay):""}</small><small>👤 ${esc(who)}</small></div><b>$${fmt(est(f))}${f.var?'<small style="display:block;font-weight:400;color:var(--mut);text-align:right">預估</small>':""}</b><button class="x" data-act="editFx" data-id="${f.id}" aria-label="修改">✏️</button><button class="x" data-act="delFx" data-id="${f.id}" aria-label="刪除">🗑</button></div>`}).join(""):'<div class="empty">還沒有固定項目，從上面新增</div>'}</div>`;
   return h;
 }
 const subRow=s=>`<div class="sub srow"><div class="row2" style="grid-template-columns:1fr auto"><input class="s_label" placeholder="名稱，例如：爸爸的手機／車牌" value="${esc(s.label||"")}"><button class="x" data-act="delSubRow">🗑</button></div><div class="row2" style="margin-top:6px"><input class="s_amt" type="number" inputmode="decimal" min="0" placeholder="每次金額" value="${s.amt||""}"><select class="s_who">${whoOpts(s.who||"全家")}</select></div></div>`;
@@ -562,6 +565,9 @@ function settings(){
   <div class="card"><b>主畫面橫幅顯示</b><div class="modes">${BMODES.map(([k,t])=>`<button data-act="bmode" data-m="${k}"${(S.bmode||"msg")===k?' class="on"':""}>${t}</button>`).join("")}</div>
    <label>橫幅圖片（會依照片比例自動調整大小）</label>${S.himg?`<img class="bprev" src="${S.himg}" alt="">`:""}<input type="file" accept="image/*" data-act="himg">${S.himg?`<button class="x" data-act="imgclr" data-k="himg">移除圖片</button>`:""}</div>
   <div class="card msgset"><b>主畫面鼓勵的話</b><p class="mut" style="margin:2px 0 8px">一行寫一句，每次打開隨機顯示一句，點一下可以換下一句。</p><textarea data-act="msg" placeholder="例如：一起存錢去旅行！">${esc(S.msg||"")}</textarea></div>
+  <div class="card" id="fxTplSec" style="scroll-margin-top:70px"><b>固定支出範例</b><p class="mut" style="margin:2px 0 6px">新增固定支出時，名稱下面那排可以一鍵帶入的按鈕。可以改名稱、圖示、金額、週期，也可以調整順序。</p>
+   ${S.fxTpl.length?S.fxTpl.map((x,i)=>`<div class="item"><div class="m"><b>${esc(x.e||"💰")} ${esc(x.n)}</b><small>${esc(x.cy||"月繳")}${x.amt?"・$"+fmt(x.amt):""}${x.var?"・金額會變動":""}${x.pay?"・"+esc(x.pay):""}</small></div><button class="x" data-act="mvFxTpl" data-id="${x.id}" data-d="-1"${i?"":" disabled"} aria-label="往上">▲</button><button class="x" data-act="mvFxTpl" data-id="${x.id}" data-d="1"${i<S.fxTpl.length-1?"":" disabled"} aria-label="往下">▼</button><button class="x" data-act="editFxTpl" data-id="${x.id}" aria-label="修改">✏️</button><button class="x" data-act="delFxTpl" data-id="${x.id}" data-confirm="1" aria-label="刪除">🗑</button></div>`).join(""):'<div class="empty">沒有範例</div>'}
+   <div class="row2" style="margin-top:8px"><button class="g" data-act="addFxTpl">＋ 新增範例</button><button class="s" data-act="resetFxTpl" style="background:var(--card);color:var(--tx);border-color:var(--bd);box-shadow:2px 2px 0 var(--sh)">恢復預設</button></div></div>
   <div class="card"><b>收入類別</b><p class="mut" style="margin:2px 0 0">也可以在收入頁的類別選單選「＋ 新增類別…」。</p><div class="chips">${S.incCats.map((m,i)=>`<span class="chip">${esc(m)}<button class="x" data-act="delCat" data-i="${i}">✕</button></span>`).join("")}</div><div class="row2"><input id="ncat" placeholder="新增，例如：兼職、租金"><button class="g" data-act="addCat">新增類別</button></div></div>
   <div class="card"><b>付款方式選項（可自己增減）</b><div class="chips">${S.pays.map((m,i)=>`<span class="chip">${esc(m)}<button class="x" data-act="delPay" data-i="${i}">✕</button></span>`).join("")}</div><div class="row2"><input id="np" placeholder="新增，例如：郵局劃撥"><button class="g" data-act="addPay">新增</button></div></div>
   <div class="card"><b style="display:block">按鈕圖示與名稱（圖示留空＝復古圖示，也可填 emoji 或換自己的圖片）</b>
@@ -595,7 +601,21 @@ A.bill=t=>{const v=parseFloat(t.closest(".item").querySelector("input").value)||
 A.pay=t=>{S.paid[t.dataset.k]=parseFloat(t.closest(".item").querySelector("input").value)||0;save();draw(1)};
 A.unpay=t=>{delete S.paid[t.dataset.k];save();draw(1)};
 // 固定支出
-A.qname=t=>{$("x_name").value=t.dataset.n;if(/水|電|瓦斯/.test(t.dataset.n)){$("x_var").checked=true;$("x_cy").value="兩個月繳"}$("x_amt").focus()};
+A.qname=t=>{const x=S.fxTpl[+t.dataset.i];if(!x)return;$("x_name").value=x.n;$("x_cy").value=x.cy||"月繳";$("x_var").checked=!!x.var;$("x_amt").value=x.amt||"";if(x.pay&&[...$("x_pay").options].some(o=>o.value===x.pay))$("x_pay").value=x.pay;$("x_amt").focus()};
+A.goFxTpl=()=>{tab="set";draw();setTimeout(()=>{const h=$("fxTplSec");if(h)h.scrollIntoView({behavior:"smooth",block:"start"})},60)};
+function fxTplForm(x){x=x||{};return `<div class="row2" style="grid-template-columns:76px 1fr"><div><label>圖示</label><input id="ft_e" value="${esc(x.e||"")}" maxlength="4" placeholder="💰" style="text-align:center;font-size:20px"></div><div><label>名稱 *</label><input id="ft_n" value="${esc(x.n||"")}" placeholder="例如：保全費"></div></div>
+  <div class="row2"><div><label>每次金額（選填）</label><input id="ft_amt" type="number" inputmode="decimal" min="0" value="${x.amt||""}" placeholder="新增時自動帶入"></div><div><label>繳費週期</label><select id="ft_cy">${sel(CY,x.cy||"月繳")}</select></div></div>
+  <label>付款方式（選填）</label><select id="ft_pay">${payOpts(x.pay||"").replace('<option value="__newpay">＋ 新增付款方式…</option>',"")}</select>
+  <label class="ck"><input type="checkbox" id="ft_var"${x.var?" checked":""}> 每期金額會變動（水電瓦斯等）</label>`}
+function readFxTpl(){const n=$("ft_n").value.trim();if(!n){$("ft_n").focus();toast("請填名稱");return null}return{n,e:$("ft_e").value.trim()||"💰",amt:parseFloat($("ft_amt").value)||0,cy:$("ft_cy").value,pay:$("ft_pay").value,var:$("ft_var").checked}}
+A.addFxTpl=()=>openSheet("＋ 新增固定支出範例",fxTplForm()+`<button class="w g" data-act="saveFxTpl">新增</button>`);
+A.editFxTpl=t=>{const x=S.fxTpl.find(y=>y.id===t.dataset.id);if(x)openSheet("✏️ 修改範例",fxTplForm(x)+`<button class="w g" data-act="saveFxTpl" data-id="${x.id}">儲存</button><button class="w s" data-act="delFxTpl" data-id="${x.id}">🗑 刪除這個範例</button>`)};
+A.saveFxTpl=t=>{const v=readFxTpl();if(!v)return;const id=t.dataset.id;
+  if(S.fxTpl.some(y=>y.n===v.n&&y.id!==id)){toast("已經有「"+v.n+"」這個範例了");return}
+  if(id){Object.assign(S.fxTpl.find(y=>y.id===id),v)}else S.fxTpl.push({id:uid(),...v});save();closeSheet();draw(1);toast("範例已儲存 ✅")};
+A.delFxTpl=t=>{const x=S.fxTpl.find(y=>y.id===t.dataset.id);if(!x||!confirm(`確定刪除範例「${x.n}」嗎？\n已經新增的固定支出不受影響。`))return;S.fxTpl=S.fxTpl.filter(y=>y!==x);save();closeSheet();draw(1);toast("已刪除")};
+A.mvFxTpl=t=>{const i=S.fxTpl.findIndex(y=>y.id===t.dataset.id),j=i+(+t.dataset.d);if(i<0||j<0||j>=S.fxTpl.length)return;[S.fxTpl[i],S.fxTpl[j]]=[S.fxTpl[j],S.fxTpl[i]];save();draw(1)};
+A.resetFxTpl=()=>{if(!confirm("確定恢復成預設的 13 個範例嗎？\n你自己新增或修改的範例會被取代。"))return;S.fxTpl=DFX();save();draw(1);toast("已恢復預設範例")};
 A.addFx=()=>{const n=val("x_name");if(!n){$("x_name").focus();toast("請填項目名稱");return}
   const a0=parseFloat($("x_amt").value)||0,vr=$("x_var").checked;if(!a0&&!vr){$("x_amt").focus();toast("請填金額（金額會變動的請打勾）");return}
   const st=$("x_start").value||curYM(),who=$("x_who").value;

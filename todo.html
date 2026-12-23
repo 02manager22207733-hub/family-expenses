@@ -233,7 +233,7 @@ function navBar(items,cur){$("tabs").innerHTML=items.map(([id,ic,t,badge])=>`<bu
 
 /* ===== 待辦事項 ===== */
 const KEY="todo_v1";
-const DLISTS=["家裡","工作","採買","繳費","其他"];
+const DLISTS=["家裡","工作","採買","繳費","健康","其他"];
 const LIC={"家裡":"🏠","工作":"💼","採買":"🛒","繳費":"💰","其他":"📌","健康":"🏥"};
 const REP={"":"不重複",d:"每天",w:"每週",m:"每月",q:"每 3 個月",h:"每半年",y:"每年",c:"自訂"};
 const RU={d:"天",w:"週",m:"個月"};
@@ -242,7 +242,8 @@ const TPL=[{e:"🦷",t:"看牙醫／洗牙",list:"健康",rep:"h",lead:14},{e:"�
 const WDN="日一二三四五六";
 let S,view="home",fl="",showMore=false,addDue="";
 const lic=l=>LIC[l]||"📋";
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=S||{};S.items=S.items||[];S.lists=S.lists&&S.lists.length?S.lists:[...DLISTS]}
+const DTPL=()=>TPL.map((x,i)=>({id:"tp"+i+Date.now().toString(36),...x,basis:"done",ask:true,who:""}));
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=S||{};S.items=S.items||[];S.lists=S.lists&&S.lists.length?S.lists:[...DLISTS];if(!Array.isArray(S.tpls))S.tpls=DTPL()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("儲存失敗，手機空間不足")}}
 function members(){let m=[];try{m=(JSON.parse(localStorage.getItem("familyExpenses.v2"))||{}).members||[]}catch(e){}return["全家",...m]}
 
@@ -278,7 +279,7 @@ function group(title,L,cls){return L.length?`<div class="card${cls==="od"?" rd":
 function addCard(defDue){
   const d=addDue||defDue||"";
   return `<div class="card m"><div class="qa"><input id="a_t" placeholder="要做什麼？例如：繳電話費" enterkeyhint="done"><button class="g" data-act="add" aria-label="新增">＋</button></div>
-  <div class="tpl"><span>🔁 範本：</span>${TPL.map((x,i)=>`<button class="s mini" data-act="tpl" data-i="${i}">${x.e} ${x.t.split("／")[0]}</button>`).join("")}</div>
+  <div class="tpl"><span>🔁 範本：</span>${S.tpls.map((x,i)=>`<button class="s mini" data-act="tpl" data-i="${i}">${esc(x.e||"📌")} ${esc(x.t.split("／")[0])}</button>`).join("")}<button class="s mini" data-act="goTpl">✏️ 編輯</button></div>
   <button class="x more" data-act="more">${showMore?"收起選項 ▴":"更多選項（清單、日期、負責人、重複）▾"}</button>
   <div ${showMore?"":"hidden"}>
    <div class="row2"><div><label>清單</label><select id="a_list" data-act="listsel">${listOpts(fl||S.lists[0])}</select></div><div><label>到期日</label><input id="a_due" type="date" value="${d}"></div></div>
@@ -320,7 +321,11 @@ function doneView(){const L=S.items.filter(x=>x.done).sort((a,b)=>(b.doneAt||"")
   return `<h2>✔️ 已完成 <small class="mut" style="font-size:13px">${L.length} 件</small></h2>`+
   (L.length?Object.entries(g).map(([d,a])=>`<div class="card ol"><div class="gh">${d==="?"?"":d.replace(/-/g,"/")} 完成</div>${a.map(x=>`<div class="td dn"><span class="cir on">✓</span><div class="tb" style="flex:1;min-width:0"><b>${esc(x.t)}</b><small>${lic(x.list)} ${esc(x.list)}${x.who?"・👤 "+esc(x.who):""}${x.copyOf?"・🔁 重複事項":""}</small></div><button class="s mini" data-act="undo" data-id="${x.id}">復原</button><button class="x" data-act="del" data-id="${x.id}" aria-label="刪除">🗑</button></div>`).join("")}</div>`).join("")+`<button class="w s" data-act="clearDone">清除全部已完成</button>`:`<div class="empty">還沒有完成的事項</div>`)}
 function setView(){const xs=S.xs||{c:"all",f:"xlsx"};
+  const rpt=x=>x.rep?repLabel(x)+"・"+basisTxt(x):"不重複";
   return `<h2>⚙️ 設定</h2>
+  <div class="card" id="tplSec" style="scroll-margin-top:70px"><b>範本</b><p class="mut" style="margin:2px 0 6px">新增待辦時一鍵帶入的「範本」。可以改內容、調整順序、刪除或新增，也可以在修改待辦時按「存成範本」。</p>
+   ${S.tpls.length?S.tpls.map((x,i)=>`<div class="td"><span class="fi">${esc(x.e||"📌")}</span><div class="tb" style="flex:1;min-width:0"><b>${esc(x.t)}</b><small>${lic(x.list)} ${esc(x.list||"")}・${rpt(x)}${+x.lead?"・提前 "+x.lead+" 天":""}${x.who?"・👤 "+esc(x.who):""}</small></div><button class="x" data-act="mvTpl" data-id="${x.id}" data-d="-1"${i?"":" disabled"} aria-label="往上">▲</button><button class="x" data-act="mvTpl" data-id="${x.id}" data-d="1"${i<S.tpls.length-1?"":" disabled"} aria-label="往下">▼</button><button class="x" data-act="editTpl" data-id="${x.id}" aria-label="修改">✏️</button><button class="x" data-act="delTpl" data-id="${x.id}" aria-label="刪除">🗑</button></div>`).join(""):'<div class="empty">沒有範本</div>'}
+   <div class="row2" style="margin-top:8px"><button class="g" data-act="addTpl">＋ 新增範本</button><button class="s" data-act="resetTpl">恢復預設</button></div></div>
   <div class="card"><b>清單（可自己增減）</b><div class="chips">${S.lists.map((l,i)=>`<span class="chip">${lic(l)} ${esc(l)}<button class="x" data-act="delList" data-i="${i}">✕</button></span>`).join("")}</div>
    <div class="row2"><input id="nlist" placeholder="例如：小孩學校、旅行"><button class="g" data-act="addList">新增清單</button></div>
    <p class="hint">負責人名單用「家庭支出 → 設定」裡的家庭成員。</p></div>
@@ -378,9 +383,29 @@ A.hist=t=>{const it=byId(t.dataset.id);if(!it)return;const H=S.items.filter(x=>x
   <div class="gh" style="margin-top:14px">歷次完成記錄（${H.length}）</div>
   ${H.length?H.map(x=>`<div class="hr1"><b>${(x.doneAt||"").replace(/-/g,"/")}</b>${x.doneNote?`<span>${esc(x.doneNote)}</span>`:'<span class="mut">（沒有備註）</span>'}</div>`).join(""):'<p class="mut">還沒有完成過</p>'}
   <button class="w g" data-act="done" data-id="${it.id}">✔️ 完成這次</button><button class="w s" data-act="edit" data-id="${it.id}">✏️ 修改設定</button>`)};
-A.tpl=t=>{const x=TPL[+t.dataset.i];if(!S.lists.includes(x.list)){S.lists.push(x.list);save()}showMore=true;fl="";render(1);
-  $("a_t").value=x.t;$("a_list").value=x.list;$("a_rep").value=x.rep;$("a_basis").value="done";$("a_lead").value=String(x.lead);$("a_ask").checked=true;$("a_due").value=$("a_due").value||today();repVis("a_");
+A.tpl=t=>{const x=S.tpls[+t.dataset.i];if(!x)return;if(x.list&&!S.lists.includes(x.list)){S.lists.push(x.list);save()}showMore=true;fl="";render(1);
+  $("a_t").value=x.t;$("a_list").value=x.list||S.lists[0];$("a_rep").value=x.rep||"";$("a_basis").value=x.basis||"done";$("a_rn").value=x.repN||2;$("a_ru").value=x.repU||"m";$("a_lead").value=String(+x.lead||0);$("a_ask").checked=x.ask!==false;
+  if(x.who&&[...$("a_who").options].some(o=>o.value===x.who))$("a_who").value=x.who;$("a_star").checked=!!x.star;$("a_note").value=x.note||"";
+  $("a_due").value=$("a_due").value||today();repVis("a_");
   $("a_t").focus();toast("已帶入範本，可以再修改後按 ＋")};
+/* ---- 範本管理 ---- */
+A.goTpl=()=>{view="set";render();setTimeout(()=>{const h=$("tplSec");if(h)h.scrollIntoView({behavior:"smooth",block:"start"})},60)};
+function tplForm(x){x=x||{};return `<div class="row2" style="grid-template-columns:76px 1fr"><div><label>圖示</label><input id="tp_e" value="${esc(x.e||"")}" maxlength="4" placeholder="📌" style="text-align:center;font-size:20px"></div><div><label>事項名稱 *</label><input id="tp_t" value="${esc(x.t||"")}" placeholder="例如：打流感疫苗"></div></div>
+  <div class="row2"><div><label>清單</label><select id="tp_list" data-act="listsel">${sel([...new Set([...S.lists,...(x.list?[x.list]:[])])],x.list||S.lists[0])}<option value="__new">＋ 新增清單…</option></select></div><div><label>負責人</label><select id="tp_who"><option value="">不指定</option>${sel([...new Set([...members(),...(x.who?[x.who]:[])])],x.who||"")}</select></div></div>
+  ${repForm(x,"tp_")}
+  <label class="ck"><input type="checkbox" id="tp_star"${x.star?" checked":""}> ⭐ 重要</label>
+  <label>備註（選填，帶入時一起填好）</label><input id="tp_note" value="${esc(x.note||"")}">`}
+function readTpl(){const t=$("tp_t").value.trim();if(!t){$("tp_t").focus();toast("請填事項名稱");return null}let l=$("tp_list").value;if(l==="__new")l=S.lists[0];
+  if(!S.lists.includes(l))S.lists.push(l);
+  return{t,e:$("tp_e").value.trim()||"📌",list:l,who:$("tp_who").value,...readRep("tp_"),star:$("tp_star").checked,note:$("tp_note").value.trim()}}
+A.addTpl=()=>openSheet("＋ 新增範本",tplForm({rep:"m",basis:"done",ask:true})+`<button class="w g" data-act="saveTpl">新增</button>`);
+A.editTpl=t=>{const x=S.tpls.find(y=>y.id===t.dataset.id);if(x)openSheet("✏️ 修改範本",tplForm(x)+`<button class="w g" data-act="saveTpl" data-id="${x.id}">儲存</button><button class="w s" data-act="delTpl" data-id="${x.id}">🗑 刪除這個範本</button>`)};
+A.saveTpl=t=>{const v=readTpl();if(!v)return;const id=t.dataset.id;if(id)Object.assign(S.tpls.find(y=>y.id===id),v);else S.tpls.push({id:uid(),...v});save();closeSheet();render(1);toast("範本已儲存 ✅")};
+A.delTpl=t=>{const x=S.tpls.find(y=>y.id===t.dataset.id);if(!x||!confirm("確定刪除範本「"+x.t+"」嗎？\n已經新增的待辦不受影響。"))return;S.tpls=S.tpls.filter(y=>y!==x);save();closeSheet();render(1);toast("已刪除")};
+A.mvTpl=t=>{const i=S.tpls.findIndex(y=>y.id===t.dataset.id),j=i+(+t.dataset.d);if(i<0||j<0||j>=S.tpls.length)return;[S.tpls[i],S.tpls[j]]=[S.tpls[j],S.tpls[i]];save();render(1)};
+A.resetTpl=()=>{if(!confirm("確定恢復成預設的 5 個範本嗎？\n你自己新增或修改的範本會被取代。"))return;S.tpls=DTPL();save();render(1);toast("已恢復預設範本")};
+A.asTpl=t=>{const it=byId(t.dataset.id);if(!it)return;if(S.tpls.some(y=>y.t===it.t)&&!confirm("已經有同名的範本，還要再存一個嗎？"))return;
+  S.tpls.push({id:uid(),e:lic(it.list),t:it.t,list:it.list,who:it.who||"",rep:it.rep||"",basis:it.basis||"done",repN:it.repN,repU:it.repU,lead:+it.lead||0,ask:it.ask!==false,star:!!it.star,note:it.note||""});save();toast("已存成範本「"+it.t+"」⭐")};
 A.star=t=>{const it=byId(t.dataset.id);it.star=!it.star;save();render(1)};
 A.edit=t=>{const it=byId(t.dataset.id);if(!it)return;closeSheet();
   openSheet("✏️ 修改待辦",`<label>事項</label><input id="e_t" value="${esc(it.t)}">
@@ -389,7 +414,7 @@ A.edit=t=>{const it=byId(t.dataset.id);if(!it)return;closeSheet();
   ${repForm(it,"e_")}
   <label class="ck"><input type="checkbox" id="e_star"${it.star?" checked":""}> ⭐ 重要</label>
   <label>備註</label><textarea id="e_note">${esc(it.note)}</textarea>
-  <button class="w g" data-act="saveEdit" data-id="${it.id}">儲存</button><button class="w s" data-act="del" data-id="${it.id}">🗑 刪除</button>`)};
+  <button class="w g" data-act="saveEdit" data-id="${it.id}">儲存</button><button class="w s" data-act="asTpl" data-id="${it.id}">📋 存成範本</button><button class="w s" data-act="del" data-id="${it.id}">🗑 刪除</button>`)};
 A.saveEdit=t=>{const it=byId(t.dataset.id),v=$("e_t").value.trim();if(!v){$("e_t").focus();return}
   let l=$("e_list").value;if(l==="__new")l=it.list;
   Object.assign(it,{t:v,list:l,due:$("e_due").value,who:$("e_who").value,...readRep("e_"),star:$("e_star").checked,note:$("e_note").value.trim()});if(it.rep&&!it.due)it.due=today();
@@ -405,7 +430,7 @@ A.backup=async()=>{const prev=S.lastBackup;S.lastBackup=today();const ok=await s
 A.restore=async()=>{const f=await pickFile(".json,application/json");if(!f)return;let x;
   try{x=JSON.parse(await readText(f));if(!Array.isArray(x.items)||(x.kind&&x.kind!=="todo")||x.v)throw 0}catch(e){toast("這不是待辦事項的備份檔");return}
   if(!confirm(`備份檔裡有 ${x.items.length} 件，確定要覆蓋目前的待辦事項嗎？`))return;delete x.kind;S=x;load2();save();view="home";render();toast("還原完成 ✅")};
-function load2(){S.items=S.items||[];S.lists=S.lists&&S.lists.length?S.lists:[...DLISTS]}
+function load2(){S.items=S.items||[];S.lists=S.lists&&S.lists.length?S.lists:[...DLISTS];if(!Array.isArray(S.tpls))S.tpls=DTPL()}
 A.xf=t=>{S.xs=S.xs||{c:"all",f:"xlsx"};S.xs.f=t.dataset.f;save();render(1)};
 A.export=async()=>{const xs=S.xs||{c:"all",f:"xlsx"};
   const L=S.items.filter(x=>xs.c==="all"||(xs.c==="done")===!!x.done).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||"9999").localeCompare(b.due||"9999"));
