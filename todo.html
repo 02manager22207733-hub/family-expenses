@@ -125,6 +125,16 @@ button.star{border:0;background:none;box-shadow:none;padding:4px;font-size:21px;
 .more{display:block;margin:8px 0 0;padding:2px 0;font-size:13.5px}
 .dn b{text-decoration:line-through;color:var(--mut)}
 button.mini{padding:5px 10px;font-size:13px;box-shadow:none;flex:none}
+.tpl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px;color:var(--mut)}
+.card.fx{border-left-color:var(--ol)}
+button.fxh{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;box-shadow:none;padding:0;color:var(--tx);font-weight:400;text-align:left}
+button.fxh:active{transform:none}.fxh b{font-size:16px}.fxh span{font-size:13px;color:var(--mut)}
+.fxb{font-style:normal;font-size:12px;background:var(--red);color:#fff;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+button.fxr{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:10px 2px;background:none;border:0;border-top:1.5px dashed var(--bd);border-radius:0;box-shadow:none;color:var(--tx);font-weight:400;text-align:left}
+button.fxr:active{transform:none;background:var(--bd)}
+.fi{font-size:24px;width:32px;text-align:center;flex:none}.fm{flex:1;min-width:0}.fm b{display:block;font-size:15.5px}.fm small{display:block;color:var(--mut);font-size:12.5px}.fm .fw{display:inline;font-weight:400}
+.fd{flex:none;font-weight:700;font-size:13.5px;color:var(--ol);text-align:right}.fd.near{color:var(--orn)}.fd.od{color:var(--red)}
+.hr1{display:flex;gap:10px;padding:8px 0;border-top:1.5px dashed var(--bd);font-size:14.5px}.hr1 b{flex:none;width:88px}.hr1 span{flex:1;min-width:0}
 
 </style>
 </head>
@@ -224,8 +234,11 @@ function navBar(items,cur){$("tabs").innerHTML=items.map(([id,ic,t,badge])=>`<bu
 /* ===== 待辦事項 ===== */
 const KEY="todo_v1";
 const DLISTS=["家裡","工作","採買","繳費","其他"];
-const LIC={"家裡":"🏠","工作":"💼","採買":"🛒","繳費":"💰","其他":"📌"};
-const REP={"":"不重複",d:"每天",w:"每週",m:"每月",y:"每年"};
+const LIC={"家裡":"🏠","工作":"💼","採買":"🛒","繳費":"💰","其他":"📌","健康":"🏥"};
+const REP={"":"不重複",d:"每天",w:"每週",m:"每月",q:"每 3 個月",h:"每半年",y:"每年",c:"自訂"};
+const RU={d:"天",w:"週",m:"個月"};
+const LEADS=[[0,"當天"],[1,"1 天前"],[3,"3 天前"],[7,"1 週前"],[14,"2 週前"],[30,"1 個月前"]];
+const TPL=[{e:"🦷",t:"看牙醫／洗牙",list:"健康",rep:"h",lead:14},{e:"🏥",t:"回診",list:"健康",rep:"m",lead:3},{e:"🩺",t:"健康檢查",list:"健康",rep:"y",lead:30},{e:"💧",t:"換濾水器濾心",list:"家裡",rep:"q",lead:7},{e:"🚗",t:"汽車保養",list:"其他",rep:"h",lead:14}];
 const WDN="日一二三四五六";
 let S,view="home",fl="",showMore=false,addDue="";
 const lic=l=>LIC[l]||"📋";
@@ -237,44 +250,72 @@ function members(){let m=[];try{m=(JSON.parse(localStorage.getItem("familyExpens
 const toD=s=>new Date(s+"T00:00:00");
 const addDays=(s,n)=>{const d=toD(s);d.setDate(d.getDate()+n);return ymd(d)};
 const diff=s=>Math.round((toD(s)-toD(today()))/864e5);
-function nextDue(s,r){const d=toD(s),day=d.getDate();
-  if(r==="d")d.setDate(day+1);else if(r==="w")d.setDate(day+7);
-  else if(r==="m"){d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}
-  else if(r==="y"){d.setDate(1);d.setFullYear(d.getFullYear()+1);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}
-  return ymd(d)}
+/* 加 n 個月：月底日期自動對齊（例如 1/31 加 1 個月＝2/28） */
+function addMonths(s,n){const d=toD(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)}
+function step(s,it){const r=it.rep;
+  if(r==="d")return addDays(s,1);if(r==="w")return addDays(s,7);if(r==="m")return addMonths(s,1);if(r==="q")return addMonths(s,3);if(r==="h")return addMonths(s,6);if(r==="y")return addMonths(s,12);
+  if(r==="c"){const n=Math.max(1,+it.repN||1);return it.repU==="d"?addDays(s,n):it.repU==="w"?addDays(s,7*n):addMonths(s,n)}
+  return s}
+const basisOf=it=>it.basis||"due";   // 舊資料沒有這個欄位＝照以前從到期日算
+/* 算下一次：從完成日算＝今天往後一期；從到期日算＝原本日期往後，跳過已經過去的 */
+function computeNext(it){const t=today();if(basisOf(it)==="done")return step(t,it);let n=step(it.due||t,it),g=0;while(n<=t&&g++<2000)n=step(n,it);return n}
+const repLabel=it=>it.rep==="c"?`每 ${Math.max(1,+it.repN||1)} ${RU[it.repU||"m"]}`:REP[it.rep||""];
+const basisTxt=it=>basisOf(it)==="done"?"從完成日算":"從到期日算";
+const lastDone=id=>{const L=S.items.filter(x=>x.copyOf===id&&x.done).map(x=>x.doneAt).sort();return L.length?L[L.length-1]:""};
 function dueTxt(s){if(!s)return"";const n=diff(s),d=toD(s),md=(d.getMonth()+1)+"/"+d.getDate()+"（"+WDN[d.getDay()]+"）";
-  if(n<0)return`<span class="od">已過期 ${-n} 天・${md}</span>`;if(n===0)return`<span class="td0">今天</span>`;if(n===1)return"明天・"+md;return md}
+  if(n<0)return`<span class="od">已過期 ${-n} 天・${md}</span>`;if(n===0)return`<span class="td0">今天</span>`;if(n===1)return"明天・"+md;return md+(n<=14?`・<span class="td0">還有 ${n} 天</span>`:"")}
 const undone=()=>S.items.filter(x=>!x.done);
 const sortF=(a,b)=>(b.star?1:0)-(a.star?1:0)||(a.due||"9999").localeCompare(b.due||"9999")||(a.created||"").localeCompare(b.created||"");
-const todayList=()=>undone().filter(x=>x.due&&x.due<=today()).sort(sortF);
+/* 今天：已過期、今天到期，以及進入「提前提醒」天數內的 */
+const inLead=x=>x.due&&x.due>today()&&diff(x.due)<=(+x.lead||0);
+const todayList=()=>undone().filter(x=>x.due&&(x.due<=today()||inLead(x))).sort(sortF);
 
 /* ---- 畫面 ---- */
 function row(it){
-  const meta=[lic(it.list)+" "+esc(it.list),dueTxt(it.due),it.who?"👤 "+esc(it.who):"",it.rep?"🔁 "+REP[it.rep]:"",it.note?"📝":""].filter(Boolean).join("・");
+  const meta=[lic(it.list)+" "+esc(it.list),dueTxt(it.due),it.who?"👤 "+esc(it.who):"",it.rep?"🔁 "+repLabel(it):"",it.note?"📝":""].filter(Boolean).join("・");
   return `<div class="td" id="td_${it.id}"><button class="cir" data-act="done" data-id="${it.id}" aria-label="完成"></button><button class="tb" data-act="edit" data-id="${it.id}"><b>${esc(it.t)}</b><small>${meta}</small></button><button class="star${it.star?" on":""}" data-act="star" data-id="${it.id}" aria-label="重要">${it.star?"★":"☆"}</button></div>`}
 function group(title,L,cls){return L.length?`<div class="card${cls==="od"?" rd":cls==="t"?" m":""}"><div class="gh ${cls||""}">${title}（${L.length}）</div>${L.map(row).join("")}</div>`:""}
 function addCard(defDue){
   const d=addDue||defDue||"";
   return `<div class="card m"><div class="qa"><input id="a_t" placeholder="要做什麼？例如：繳電話費" enterkeyhint="done"><button class="g" data-act="add" aria-label="新增">＋</button></div>
+  <div class="tpl"><span>🔁 範本：</span>${TPL.map((x,i)=>`<button class="s mini" data-act="tpl" data-i="${i}">${x.e} ${x.t.split("／")[0]}</button>`).join("")}</div>
   <button class="x more" data-act="more">${showMore?"收起選項 ▴":"更多選項（清單、日期、負責人、重複）▾"}</button>
   <div ${showMore?"":"hidden"}>
    <div class="row2"><div><label>清單</label><select id="a_list" data-act="listsel">${listOpts(fl||S.lists[0])}</select></div><div><label>到期日</label><input id="a_due" type="date" value="${d}"></div></div>
    <div class="qd"><button class="s" data-act="qd" data-n="0">今天</button><button class="s" data-act="qd" data-n="1">明天</button><button class="s" data-act="qd" data-n="7">一週後</button><button class="s" data-act="qd" data-n="">不設日期</button></div>
-   <div class="row2"><div><label>負責人</label><select id="a_who"><option value="">不指定</option>${sel(members(),"")}</select></div><div><label>重複</label><select id="a_rep">${Object.entries(REP).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div></div>
+   <div class="row2"><div><label>負責人</label><select id="a_who"><option value="">不指定</option>${sel(members(),"")}</select></div><div></div></div>
+   ${repForm(null,"a_")}
    <label class="ck"><input type="checkbox" id="a_star"> ⭐ 重要</label>
    <label>備註（選填）</label><textarea id="a_note"></textarea></div></div>`}
+function repForm(it,pf){it=it||{};const r=it.rep||"",bs=it.rep?basisOf(it):"done";
+  return `<div class="row2"><div><label>重複</label><select id="${pf}rep" data-act="repsel" data-pf="${pf}">${Object.entries(REP).map(([k,v])=>`<option value="${k}"${r===k?" selected":""}>${v}</option>`).join("")}</select></div>
+   <div class="rp_${pf}"${r?"":" hidden"}><label>下一次從哪天算</label><select id="${pf}basis"><option value="done"${bs==="done"?" selected":""}>從完成日算</option><option value="due"${bs==="due"?" selected":""}>從到期日算（固定日期）</option></select></div></div>
+  <div class="row2" id="${pf}cw"${r==="c"?"":" hidden"}><div><label>每幾</label><input id="${pf}rn" type="number" min="1" inputmode="numeric" value="${it.repN||2}"></div><div><label>單位</label><select id="${pf}ru">${Object.entries(RU).map(([k,v])=>`<option value="${k}"${(it.repU||"m")===k?" selected":""}>${v}</option>`).join("")}</select></div></div>
+  <div class="row2"><div><label>提前提醒</label><select id="${pf}lead">${LEADS.map(([k,v])=>`<option value="${k}"${(+it.lead||0)===k?" selected":""}>${v}</option>`).join("")}</select></div>
+   <div class="rp_${pf}"${r?"":" hidden"}><label class="ck" style="margin-top:30px"><input type="checkbox" id="${pf}ask"${it.ask===false?"":" checked"}> 完成時問下次日期</label></div></div>
+  <p class="hint rp_${pf}"${r?"":" hidden"}>「從完成日算」：做完才開始計時，適合看牙醫、洗牙、換濾心。「從到期日算」：日期固定，晚做也不會往後延。</p>`}
+function readRep(pf){const g=id=>$(pf+id);const r=g("rep")?g("rep").value:"";
+  return{rep:r,basis:r?g("basis").value:"",repN:r==="c"?Math.max(1,+g("rn").value||1):undefined,repU:r==="c"?g("ru").value:undefined,lead:+g("lead").value||0,ask:r?g("ask").checked:undefined}}
 const listOpts=v=>sel(S.lists,v)+`<option value="__new">＋ 新增清單…</option>`;
 function homeView(){
   const t=today(),w=addDays(t,7),L=undone().filter(x=>!fl||x.list===fl).sort(sortF);
   const od=L.filter(x=>x.due&&x.due<t),td=L.filter(x=>x.due===t),soon=L.filter(x=>x.due>t&&x.due<=w),later=L.filter(x=>x.due>w),nod=L.filter(x=>!x.due);
   const cnt=l=>undone().filter(x=>x.list===l).length;
-  return `<h2>✅ 待辦事項</h2>`+addCard("")+
+  return `<h2>✅ 待辦事項</h2>`+fixedSec()+addCard("")+
   `<div class="chips"><button class="fc${fl?"":" on"}" data-act="fl" data-l="">全部 ${undone().length}</button>${S.lists.map(l=>`<button class="fc${fl===l?" on":""}" data-act="fl" data-l="${esc(l)}">${lic(l)} ${esc(l)} ${cnt(l)}</button>`).join("")}</div>`+
   (L.length?group("⚠️ 已過期",od,"od")+group("📅 今天",td,"t")+group("⏳ 7 天內",soon)+group("🗓️ 之後",later)+group("📋 沒有日期",nod):`<div class="empty">${fl?"這個清單沒有待辦":"沒有待辦事項，輕鬆一下 ☕"}</div>`);
 }
+/* 主畫面最上面：固定行程（可收起） */
+function fixedSec(){const L=undone().filter(x=>x.rep).sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")),open=S.fxOpen!==false;
+  if(!L.length)return `<div class="card fx"><div class="fxh"><b>🔁 固定行程</b></div><p class="mut" style="margin:6px 0 0">還沒有固定行程。新增待辦時設定「重複」，或點下面的範本。</p></div>`;
+  const soon=L.filter(x=>x.due&&diff(x.due)<=Math.max(7,+x.lead||0)).length;
+  return `<div class="card fx"><button class="fxh" data-act="fxToggle"><b>🔁 固定行程（${L.length}）${soon&&!open?`<em class="fxb">${soon} 項快到了</em>`:""}</b><span>${open?"收起 ▴":"展開 ▾"}</span></button>${open?L.map(fxRow).join(""):""}</div>`}
+function fxRow(it){const n=it.due?diff(it.due):null,last=lastDone(it.id),dd=it.due?toD(it.due):null;
+  const cd=n==null?"未設日期":n<0?`過期 ${-n} 天`:n===0?"今天":n===1?"明天":`${n} 天後`,cls=n==null?"":n<0?"od":n<=Math.max(3,+it.lead||0)?"near":"";
+  return `<button class="fxr" data-act="hist" data-id="${it.id}"><span class="fi">${lic(it.list)}</span><span class="fm"><b>${esc(it.t)}${it.who?`<small class="fw">（${esc(it.who)}）</small>`:""}</b><small>${repLabel(it)}・${basisTxt(it)}</small><small>上次：${last?last.replace(/-/g,"/"):"—"}　下次：${dd?(dd.getMonth()+1)+"/"+dd.getDate():"—"}</small></span><span class="fd ${cls}">${cd}</span></button>`}
 function todayView(){const L=todayList(),t=today(),od=L.filter(x=>x.due<t),td=L.filter(x=>x.due===t);
   const d=toD(t);return `<h2>☀️ 今天 <small class="mut" style="font-size:13px">${d.getMonth()+1}/${d.getDate()}（${WDN[d.getDay()]}）</small></h2>`+addCard(t)+
-  (L.length?group("⚠️ 已過期",od,"od")+group("📅 今天要做",td,"t"):`<div class="empty">今天沒有要做的事 🎉</div>`)}
+  (L.length?group("⚠️ 已過期",od,"od")+group("📅 今天要做",td,"t")+group("⏰ 提前提醒（快到了）",L.filter(inLead)):`<div class="empty">今天沒有要做的事 🎉</div>`)}
 function doneView(){const L=S.items.filter(x=>x.done).sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||""));const g={};L.forEach(x=>(g[x.doneAt||"?"]=g[x.doneAt||"?"]||[]).push(x));
   return `<h2>✔️ 已完成 <small class="mut" style="font-size:13px">${L.length} 件</small></h2>`+
   (L.length?Object.entries(g).map(([d,a])=>`<div class="card ol"><div class="gh">${d==="?"?"":d.replace(/-/g,"/")} 完成</div>${a.map(x=>`<div class="td dn"><span class="cir on">✓</span><div class="tb" style="flex:1;min-width:0"><b>${esc(x.t)}</b><small>${lic(x.list)} ${esc(x.list)}${x.who?"・👤 "+esc(x.who):""}${x.copyOf?"・🔁 重複事項":""}</small></div><button class="s mini" data-act="undo" data-id="${x.id}">復原</button><button class="x" data-act="del" data-id="${x.id}" aria-label="刪除">🗑</button></div>`).join("")}</div>`).join("")+`<button class="w s" data-act="clearDone">清除全部已完成</button>`:`<div class="empty">還沒有完成的事項</div>`)}
@@ -308,25 +349,50 @@ A.fl=t=>{fl=t.dataset.l;render(1)};
 A.add=()=>{const v=$("a_t").value.trim();if(!v){$("a_t").focus();return}
   const g=id=>$(id)?$(id).value:"",def=view==="today"?today():"";
   let l=g("a_list")||fl||S.lists[0];if(l==="__new")l=S.lists[0];
-  const it={id:uid(),t:v,list:l,due:$("a_due")?$("a_due").value:def,who:g("a_who"),rep:g("a_rep"),star:$("a_star")?$("a_star").checked:false,note:g("a_note").trim(),done:false,created:new Date().toISOString()};
+  const rr=$("a_rep")?readRep("a_"):{rep:"",lead:0};
+  const it={id:uid(),t:v,list:l,due:$("a_due")?$("a_due").value:def,who:g("a_who"),...rr,star:$("a_star")?$("a_star").checked:false,note:g("a_note").trim(),done:false,created:new Date().toISOString()};
   if(it.rep&&!it.due)it.due=today();
   S.items.push(it);save();addDue="";render(1);toast("已新增 ✅");setTimeout(()=>{const i=$("a_t");if(i)i.focus()},50)};
-A.done=t=>{const it=byId(t.dataset.id);if(!it)return;const el=$("td_"+it.id);if(el){el.classList.add("ok");t.textContent="✓"}
+A.done=t=>{const it=byId(t.dataset.id);if(!it)return;
+  if(it.rep&&it.ask!==false){const nx=computeNext(it);closeSheet();
+    openSheet("✔️ 完成「"+esc(it.t)+"」",`<p class="mut" style="margin:0">🔁 ${repLabel(it)}・${basisTxt(it)}</p>
+    <label>下次日期（可以改成醫生給的日子）</label><input id="n_due" type="date" value="${nx}">
+    <div class="qd">${[["1 個月後",1],["3 個月後",3],["半年後",6],["1 年後",12]].map(([l,m])=>`<button class="s" data-act="ndq" data-m="${m}">${l}</button>`).join("")}</div>
+    <label>這次的備註（選填）</label><input id="n_note" placeholder="例如：醫生說要追蹤血壓">
+    <label class="ck"><input type="checkbox" id="n_ask" checked> 下次完成時也問我</label>
+    <button class="w g" data-act="doneOk" data-id="${it.id}">完成，排好下一次</button>`);return}
+  const el=$("td_"+it.id);if(el){el.classList.add("ok");t.textContent="✓"}
   setTimeout(()=>{
-    if(it.rep){S.items.push({...it,id:uid(),done:true,doneAt:today(),copyOf:it.id});let n=nextDue(it.due||today(),it.rep);while(n<=today())n=nextDue(n,it.rep);it.due=n;toast("完成！下次："+n.slice(5).replace("-","/"))}
+    if(it.rep){S.items.push({...it,id:uid(),done:true,doneAt:today(),copyOf:it.id,doneNote:""});const n=computeNext(it);it.due=n;toast("完成！下次："+n.slice(5).replace("-","/"))}
     else{it.done=true;it.doneAt=today();toast("完成了 🎉")}
     save();render(1)},380)};
+A.ndq=t=>{$("n_due").value=addMonths(today(),+t.dataset.m)};
+A.doneOk=t=>{const it=byId(t.dataset.id);if(!it)return;const n=$("n_due").value||computeNext(it);
+  if(n<=today()&&!confirm("下次日期不在今天之後，確定嗎？"))return;
+  S.items.push({...it,id:uid(),done:true,doneAt:today(),copyOf:it.id,doneNote:$("n_note").value.trim()});it.due=n;it.ask=$("n_ask").checked;
+  save();closeSheet();render(1);toast("完成！下次："+n.replace(/-/g,"/"))};
+A.fxToggle=()=>{S.fxOpen=S.fxOpen===false;save();render(1)};
+A.hist=t=>{const it=byId(t.dataset.id);if(!it)return;const H=S.items.filter(x=>x.copyOf===it.id&&x.done).sort((a,b)=>(b.doneAt||"").localeCompare(a.doneAt||""));
+  openSheet(lic(it.list)+" "+esc(it.t),`<p class="mut" style="margin:0">🔁 ${repLabel(it)}・${basisTxt(it)}${it.who?"・👤 "+esc(it.who):""}${+it.lead?"・提前 "+it.lead+" 天提醒":""}</p>
+  <div class="big" style="margin:10px 0 2px">下次：${it.due?it.due.replace(/-/g,"/")+"（"+(diff(it.due)<0?"已過期 "+(-diff(it.due))+" 天":diff(it.due)===0?"今天":diff(it.due)+" 天後")+"）":"未設日期"}</div>
+  <div class="gh" style="margin-top:14px">歷次完成記錄（${H.length}）</div>
+  ${H.length?H.map(x=>`<div class="hr1"><b>${(x.doneAt||"").replace(/-/g,"/")}</b>${x.doneNote?`<span>${esc(x.doneNote)}</span>`:'<span class="mut">（沒有備註）</span>'}</div>`).join(""):'<p class="mut">還沒有完成過</p>'}
+  <button class="w g" data-act="done" data-id="${it.id}">✔️ 完成這次</button><button class="w s" data-act="edit" data-id="${it.id}">✏️ 修改設定</button>`)};
+A.tpl=t=>{const x=TPL[+t.dataset.i];if(!S.lists.includes(x.list)){S.lists.push(x.list);save()}showMore=true;fl="";render(1);
+  $("a_t").value=x.t;$("a_list").value=x.list;$("a_rep").value=x.rep;$("a_basis").value="done";$("a_lead").value=String(x.lead);$("a_ask").checked=true;$("a_due").value=$("a_due").value||today();repVis("a_");
+  $("a_t").focus();toast("已帶入範本，可以再修改後按 ＋")};
 A.star=t=>{const it=byId(t.dataset.id);it.star=!it.star;save();render(1)};
-A.edit=t=>{const it=byId(t.dataset.id);if(!it)return;
+A.edit=t=>{const it=byId(t.dataset.id);if(!it)return;closeSheet();
   openSheet("✏️ 修改待辦",`<label>事項</label><input id="e_t" value="${esc(it.t)}">
   <div class="row2"><div><label>清單</label><select id="e_list" data-act="listsel">${listOpts(it.list)}</select></div><div><label>到期日</label><input id="e_due" type="date" value="${it.due||""}"></div>
-  <div><label>負責人</label><select id="e_who"><option value="">不指定</option>${sel([...new Set([...members(),...(it.who?[it.who]:[])])],it.who)}</select></div><div><label>重複</label><select id="e_rep">${Object.entries(REP).map(([k,v])=>`<option value="${k}"${it.rep===k?" selected":""}>${v}</option>`).join("")}</select></div></div>
+  <div><label>負責人</label><select id="e_who"><option value="">不指定</option>${sel([...new Set([...members(),...(it.who?[it.who]:[])])],it.who)}</select></div><div></div></div>
+  ${repForm(it,"e_")}
   <label class="ck"><input type="checkbox" id="e_star"${it.star?" checked":""}> ⭐ 重要</label>
   <label>備註</label><textarea id="e_note">${esc(it.note)}</textarea>
   <button class="w g" data-act="saveEdit" data-id="${it.id}">儲存</button><button class="w s" data-act="del" data-id="${it.id}">🗑 刪除</button>`)};
 A.saveEdit=t=>{const it=byId(t.dataset.id),v=$("e_t").value.trim();if(!v){$("e_t").focus();return}
   let l=$("e_list").value;if(l==="__new")l=it.list;
-  Object.assign(it,{t:v,list:l,due:$("e_due").value,who:$("e_who").value,rep:$("e_rep").value,star:$("e_star").checked,note:$("e_note").value.trim()});if(it.rep&&!it.due)it.due=today();
+  Object.assign(it,{t:v,list:l,due:$("e_due").value,who:$("e_who").value,...readRep("e_"),star:$("e_star").checked,note:$("e_note").value.trim()});if(it.rep&&!it.due)it.due=today();
   save();closeSheet();render(1);toast("已更新 ✅")};
 A.del=t=>{const it=byId(t.dataset.id);if(!it||!confirm("確定刪除「"+it.t+"」？"))return;S.items=S.items.filter(x=>x!==it);save();closeSheet();render(1)};
 A.undo=t=>{const it=byId(t.dataset.id);if(!it)return;if(it.copyOf){S.items=S.items.filter(x=>x!==it);toast("已移除這次的完成記錄")}else{it.done=false;it.doneAt="";toast("已復原")}save();render(1)};
@@ -343,12 +409,13 @@ function load2(){S.items=S.items||[];S.lists=S.lists&&S.lists.length?S.lists:[..
 A.xf=t=>{S.xs=S.xs||{c:"all",f:"xlsx"};S.xs.f=t.dataset.f;save();render(1)};
 A.export=async()=>{const xs=S.xs||{c:"all",f:"xlsx"};
   const L=S.items.filter(x=>xs.c==="all"||(xs.c==="done")===!!x.done).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.due||"9999").localeCompare(b.due||"9999"));
-  const rows=[["事項","清單","到期日","負責人","重複","重要","狀態","完成日期","備註"],...L.map(x=>[x.t,x.list,x.due||"",x.who||"",x.rep?REP[x.rep]:"",x.star?"★":"",x.done?"已完成":"未完成",x.doneAt||"",x.note||""])];
+  const rows=[["事項","清單","到期日","負責人","重複","下次怎麼算","提前提醒（天）","重要","狀態","完成日期","完成備註","備註"],...L.map(x=>[x.t,x.list,x.due||"",x.who||"",x.rep?repLabel(x):"",x.rep?basisTxt(x):"",+x.lead||0,x.star?"★":"",x.done?"已完成":"未完成",x.doneAt||"",x.doneNote||"",x.note||""])];
   const ok=await exportSheets("待辦事項_"+({all:"全部",open:"未完成",done:"已完成"})[xs.c]+"_"+today(),[["待辦事項",rows,[28,10,12,10,8,6,8,12,30]]],xs.f);if(ok)toast("已匯出 "+L.length+" 件")};
 
 document.addEventListener("click",e=>{const t=e.target.closest("button[data-act]");if(!t)return;const f=A[t.dataset.act];if(f)f(t)});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="a_t"){e.preventDefault();A.add()}if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
-document.addEventListener("change",e=>{const t=e.target;
+function repVis(pf){const r=$(pf+"rep").value;document.querySelectorAll(".rp_"+pf).forEach(x=>x.hidden=!r);$(pf+"cw").hidden=r!=="c"}
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.act==="repsel")repVis(t.dataset.pf);
   if(t.dataset.act==="listsel"&&t.value==="__new"){const n=(prompt("新的清單名稱（例如：小孩學校、旅行）")||"").trim();if(n&&!S.lists.includes(n)){S.lists.push(n);save();toast("已新增清單「"+n+"」")}t.innerHTML=listOpts(n||S.lists[0])}
   if(t.dataset.act==="xs"){S.xs=S.xs||{c:"all",f:"xlsx"};S.xs.c=t.value;save()}});
 $("sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});

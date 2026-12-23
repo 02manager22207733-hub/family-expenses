@@ -191,7 +191,8 @@ const ljson=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){retu
 function liveSub(h){
   if(h==="pass.html"){const v=ljson("vault_v1"),n=v.enc?v.n:((v.data||{}).items||[]).length;return n?`${n} 筆帳號${v.enc?"・🔐 已加密":""}`:""}
   if(h==="todo.html"){const t=new Date(),d=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0"),L=(ljson("todo_v1").items||[]).filter(x=>!x.done&&x.due);
-    const od=L.filter(x=>x.due<d).length,td=L.filter(x=>x.due===d).length;return od||td?`今天 ${td} 件${od?`・⚠️ 過期 ${od} 件`:""}`:""}
+    const dd=x=>Math.round((new Date(x.due+"T00:00:00")-new Date(d+"T00:00:00"))/864e5),od=L.filter(x=>x.due<d).length,td=L.filter(x=>x.due===d).length,ld=L.filter(x=>x.due>d&&dd(x)<=(+x.lead||0)).length;
+    return od||td||ld?`今天 ${td} 件${ld?`・快到了 ${ld} 件`:""}${od?`・⚠️ 過期 ${od} 件`:""}`:""}
   return"";
 }
 /* 復古線條圖示（三頁共用） */
