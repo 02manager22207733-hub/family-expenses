@@ -135,6 +135,9 @@ button.fxr:active{transform:none;background:var(--bd)}
 .fi{font-size:24px;width:32px;text-align:center;flex:none}.fm{flex:1;min-width:0}.fm b{display:block;font-size:15.5px}.fm small{display:block;color:var(--mut);font-size:12.5px}.fm .fw{display:inline;font-weight:400}
 .fd{flex:none;font-weight:700;font-size:13.5px;color:var(--ol);text-align:right}.fd.near{color:var(--orn)}.fd.od{color:var(--red)}
 .hr1{display:flex;gap:10px;padding:8px 0;border-top:1.5px dashed var(--bd);font-size:14.5px}.hr1 b{flex:none;width:88px}.hr1 span{flex:1;min-width:0}
+textarea.grow{min-height:44px;height:44px;resize:none;overflow:hidden;line-height:1.45;padding:10px 12px;word-break:break-word}
+.qa{align-items:start}.qa button{height:46px}
+button.tplm{display:block;width:100%;margin:8px 0 0;padding:8px 10px;font-size:13.5px;background:var(--bg);color:var(--tx);border:1.5px dashed var(--mut);box-shadow:none;border-radius:12px;font-weight:700}
 
 </style>
 </head>
@@ -196,7 +199,7 @@ const today=()=>ymd(new Date());
 const uid=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sel=(o,v)=>o.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
-function openSheet(title,body){$("sheetb").innerHTML=`<div class="sh-hd"><h2>${title}</h2><button class="sh-x" data-act="closeSheet" aria-label="關閉">✕</button></div>`+body;$("sheet").hidden=false;document.body.style.overflow="hidden"}
+function openSheet(title,body){$("sheetb").innerHTML=`<div class="sh-hd"><h2>${title}</h2><button class="sh-x" data-act="closeSheet" aria-label="關閉">✕</button></div>`+body;$("sheet").hidden=false;document.body.style.overflow="hidden";setTimeout(()=>{if(typeof growAll==="function")growAll()},0)}
 function closeSheet(){$("sheet").hidden=true;document.body.style.overflow=""}
 function lockAll(){try{sessionStorage.removeItem("hub_ok")}catch(e){}location.href="index.html"}
 /* 複製到剪貼簿 */
@@ -278,8 +281,8 @@ function row(it){
 function group(title,L,cls){return L.length?`<div class="card${cls==="od"?" rd":cls==="t"?" m":""}"><div class="gh ${cls||""}">${title}（${L.length}）</div>${L.map(row).join("")}</div>`:""}
 function addCard(defDue){
   const d=addDue||defDue||"";
-  return `<div class="card m"><div class="qa"><input id="a_t" placeholder="要做什麼？例如：繳電話費" enterkeyhint="done"><button class="g" data-act="add" aria-label="新增">＋</button></div>
-  <div class="tpl"><span>🔁 範本：</span>${S.tpls.map((x,i)=>`<button class="s mini" data-act="tpl" data-i="${i}">${esc(x.e||"📌")} ${esc(x.t.split("／")[0])}</button>`).join("")}<button class="s mini" data-act="goTpl">✏️ 編輯</button></div>
+  return `<div class="card m"><div class="qa"><textarea id="a_t" class="grow" rows="1" placeholder="要做什麼？例如：繳電話費" enterkeyhint="done"></textarea><button class="g" data-act="add" aria-label="新增">＋</button></div>
+  <div class="tpl"><span>🔁 範本：</span>${S.tpls.map((x,i)=>`<button class="s mini" data-act="tpl" data-i="${i}">${esc(x.e||"📌")} ${esc(x.t.split("／")[0])}</button>`).join("")}</div><button class="tplm" data-act="goTpl">⚙️ 管理範本（新增・修改・刪除）</button>
   <button class="x more" data-act="more">${showMore?"收起選項 ▴":"更多選項（清單、日期、負責人、重複）▾"}</button>
   <div ${showMore?"":"hidden"}>
    <div class="row2"><div><label>清單</label><select id="a_list" data-act="listsel">${listOpts(fl||S.lists[0])}</select></div><div><label>到期日</label><input id="a_due" type="date" value="${d}"></div></div>
@@ -337,7 +340,7 @@ function setView(){const xs=S.xs||{c:"all",f:"xlsx"};
    <label>格式</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-act="xf" data-f="xlsx"${xs.f!=="csv"?' class="on"':""}>Excel（.xlsx）</button><button data-act="xf" data-f="csv"${xs.f==="csv"?' class="on"':""}>CSV（.csv）</button></div>
    <button class="w" data-act="export">📥 匯出</button></div>`}
 function render(k){
-  $("view").innerHTML=({home:homeView,today:todayView,done:doneView,set:setView})[view]();
+  $("view").innerHTML=({home:homeView,today:todayView,done:doneView,set:setView})[view]();setTimeout(growAll,0);
   const n=todayList().length;
   navBar([["home","todo","主畫面"],["today","sun","今天",n],["done","done","已完成"],["set","gear","設定"],["lockAll","lock","鎖定"]],view);
   if(!k)scrollTo(0,0);
@@ -348,7 +351,7 @@ const A={},byId=id=>S.items.find(x=>x.id===id);
 A.closeSheet=()=>closeSheet();
 A.lockAll=()=>lockAll();
 A.nav=t=>{if(t.dataset.v==="lockAll")return lockAll();closeSheet();view=t.dataset.v;addDue="";render()};
-A.more=()=>{const v=$("a_t").value;showMore=!showMore;render(1);$("a_t").value=v};
+A.more=()=>{const v=$("a_t").value;showMore=!showMore;render(1);$("a_t").value=v;grow($("a_t"))};
 A.qd=t=>{const n=t.dataset.n;$("a_due").value=n===""?"":addDays(today(),+n)};
 A.fl=t=>{fl=t.dataset.l;render(1)};
 A.add=()=>{const v=$("a_t").value.trim();if(!v){$("a_t").focus();return}
@@ -386,11 +389,11 @@ A.hist=t=>{const it=byId(t.dataset.id);if(!it)return;const H=S.items.filter(x=>x
 A.tpl=t=>{const x=S.tpls[+t.dataset.i];if(!x)return;if(x.list&&!S.lists.includes(x.list)){S.lists.push(x.list);save()}showMore=true;fl="";render(1);
   $("a_t").value=x.t;$("a_list").value=x.list||S.lists[0];$("a_rep").value=x.rep||"";$("a_basis").value=x.basis||"done";$("a_rn").value=x.repN||2;$("a_ru").value=x.repU||"m";$("a_lead").value=String(+x.lead||0);$("a_ask").checked=x.ask!==false;
   if(x.who&&[...$("a_who").options].some(o=>o.value===x.who))$("a_who").value=x.who;$("a_star").checked=!!x.star;$("a_note").value=x.note||"";
-  $("a_due").value=$("a_due").value||today();repVis("a_");
+  $("a_due").value=$("a_due").value||today();repVis("a_");grow($("a_t"));
   $("a_t").focus();toast("已帶入範本，可以再修改後按 ＋")};
 /* ---- 範本管理 ---- */
 A.goTpl=()=>{view="set";render();setTimeout(()=>{const h=$("tplSec");if(h)h.scrollIntoView({behavior:"smooth",block:"start"})},60)};
-function tplForm(x){x=x||{};return `<div class="row2" style="grid-template-columns:76px 1fr"><div><label>圖示</label><input id="tp_e" value="${esc(x.e||"")}" maxlength="4" placeholder="📌" style="text-align:center;font-size:20px"></div><div><label>事項名稱 *</label><input id="tp_t" value="${esc(x.t||"")}" placeholder="例如：打流感疫苗"></div></div>
+function tplForm(x){x=x||{};return `<div class="row2" style="grid-template-columns:76px 1fr"><div><label>圖示</label><input id="tp_e" value="${esc(x.e||"")}" maxlength="4" placeholder="📌" style="text-align:center;font-size:20px"></div><div><label>事項名稱 *</label><textarea id="tp_t" class="grow" rows="1" placeholder="例如：打流感疫苗">${esc(x.t||"")}</textarea></div></div>
   <div class="row2"><div><label>清單</label><select id="tp_list" data-act="listsel">${sel([...new Set([...S.lists,...(x.list?[x.list]:[])])],x.list||S.lists[0])}<option value="__new">＋ 新增清單…</option></select></div><div><label>負責人</label><select id="tp_who"><option value="">不指定</option>${sel([...new Set([...members(),...(x.who?[x.who]:[])])],x.who||"")}</select></div></div>
   ${repForm(x,"tp_")}
   <label class="ck"><input type="checkbox" id="tp_star"${x.star?" checked":""}> ⭐ 重要</label>
@@ -408,7 +411,7 @@ A.asTpl=t=>{const it=byId(t.dataset.id);if(!it)return;if(S.tpls.some(y=>y.t===it
   S.tpls.push({id:uid(),e:lic(it.list),t:it.t,list:it.list,who:it.who||"",rep:it.rep||"",basis:it.basis||"done",repN:it.repN,repU:it.repU,lead:+it.lead||0,ask:it.ask!==false,star:!!it.star,note:it.note||""});save();toast("已存成範本「"+it.t+"」⭐")};
 A.star=t=>{const it=byId(t.dataset.id);it.star=!it.star;save();render(1)};
 A.edit=t=>{const it=byId(t.dataset.id);if(!it)return;closeSheet();
-  openSheet("✏️ 修改待辦",`<label>事項</label><input id="e_t" value="${esc(it.t)}">
+  openSheet("✏️ 修改待辦",`<label>事項</label><textarea id="e_t" class="grow" rows="1">${esc(it.t)}</textarea>
   <div class="row2"><div><label>清單</label><select id="e_list" data-act="listsel">${listOpts(it.list)}</select></div><div><label>到期日</label><input id="e_due" type="date" value="${it.due||""}"></div>
   <div><label>負責人</label><select id="e_who"><option value="">不指定</option>${sel([...new Set([...members(),...(it.who?[it.who]:[])])],it.who)}</select></div><div></div></div>
   ${repForm(it,"e_")}
@@ -438,7 +441,11 @@ A.export=async()=>{const xs=S.xs||{c:"all",f:"xlsx"};
   const ok=await exportSheets("待辦事項_"+({all:"全部",open:"未完成",done:"已完成"})[xs.c]+"_"+today(),[["待辦事項",rows,[28,10,12,10,8,6,8,12,30]]],xs.f);if(ok)toast("已匯出 "+L.length+" 件")};
 
 document.addEventListener("click",e=>{const t=e.target.closest("button[data-act]");if(!t)return;const f=A[t.dataset.act];if(f)f(t)});
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="a_t"){e.preventDefault();A.add()}if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="a_t"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();A.add()}if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
+/* 文字太多時，輸入框自動變高（換行） */
+function grow(el){if(!el)return;el.style.height="auto";el.style.height=Math.max(44,el.scrollHeight+3)+"px"}
+function growAll(){document.querySelectorAll("textarea.grow").forEach(grow)}
+document.addEventListener("input",e=>{if(e.target.classList&&e.target.classList.contains("grow"))grow(e.target)});
 function repVis(pf){const r=$(pf+"rep").value;document.querySelectorAll(".rp_"+pf).forEach(x=>x.hidden=!r);$(pf+"cw").hidden=r!=="c"}
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.act==="repsel")repVis(t.dataset.pf);
   if(t.dataset.act==="listsel"&&t.value==="__new"){const n=(prompt("新的清單名稱（例如：小孩學校、旅行）")||"").trim();if(n&&!S.lists.includes(n)){S.lists.push(n);save();toast("已新增清單「"+n+"」")}t.innerHTML=listOpts(n||S.lists[0])}

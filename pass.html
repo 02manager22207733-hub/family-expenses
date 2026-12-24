@@ -186,7 +186,7 @@ const today=()=>ymd(new Date());
 const uid=()=>"i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sel=(o,v)=>o.map(x=>`<option${x===v?" selected":""}>${esc(x)}</option>`).join("");
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
-function openSheet(title,body){$("sheetb").innerHTML=`<div class="sh-hd"><h2>${title}</h2><button class="sh-x" data-act="closeSheet" aria-label="關閉">✕</button></div>`+body;$("sheet").hidden=false;document.body.style.overflow="hidden"}
+function openSheet(title,body){$("sheetb").innerHTML=`<div class="sh-hd"><h2>${title}</h2><button class="sh-x" data-act="closeSheet" aria-label="關閉">✕</button></div>`+body;$("sheet").hidden=false;document.body.style.overflow="hidden";setTimeout(()=>{if(typeof growAll==="function")growAll()},0)}
 function closeSheet(){$("sheet").hidden=true;document.body.style.overflow=""}
 function lockAll(){try{sessionStorage.removeItem("hub_ok")}catch(e){}location.href="index.html"}
 /* 複製到剪貼簿 */
