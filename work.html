@@ -148,6 +148,13 @@ textarea{width:100%;min-height:70px}
 .cd.t-s b,.cd.t-p b,.cd.t-m b,.cd.t-f b,.cd.t-o b{color:inherit}.cd.t-s i,.cd.t-p i,.cd.t-m i,.cd.t-f i,.cd.t-o i{color:inherit}
 .cd.sel{outline:3px solid var(--tx);outline-offset:1px;z-index:1}
 .leg-s{background:#f1cf86;border-color:#b0701f!important}.leg-p{background:#dccbb8;border-color:#8b7458!important}.leg-m{background:#f4b6c2;border-color:#c0506b!important}.leg-f{background:#c9c9d4;border-color:#6b6b7d!important}.leg-o{background:#b9d5e2;border-color:#4f7f95!important}
+.hxq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 10px;font-size:13.5px}.hxq select{width:auto;padding:6px 8px}.hxq button{padding:6px 12px}
+.hxm{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px}
+.hxm button{padding:6px 0;font-size:13px;box-shadow:none;position:relative;line-height:1.2}.hxm button.on{background:var(--g);color:var(--pt);border-color:var(--pt)}
+.hxm button small{display:block;font-size:10.5px;color:var(--red);font-weight:700;min-height:12px}
+.cd.hx{background:var(--g);border:1.5px solid var(--pt);color:var(--pt)}.cd.hx b{color:var(--pt)}.cd.hx small{color:var(--pt)}
+.cd.wk b{color:var(--red)}
+.hxl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.hxl button{padding:4px 10px;font-size:12.5px;box-shadow:none;border-radius:99px;font-weight:600}
 .cpick{margin-top:12px;padding:10px;border:1.5px dashed var(--bd);border-radius:14px}
 .cpick .seg{grid-template-columns:repeat(3,1fr);margin:6px 0 0}
 .lvt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.lvt th,.lvt td{padding:7px 4px;border-top:1.5px dashed var(--bd);text-align:right}.lvt th:first-child,.lvt td:first-child{text-align:left}.lvt th{color:var(--mut);font-weight:600;font-size:12.5px;border-top:0}
@@ -236,9 +243,16 @@ button.stat:active{transform:translate(3px,3px);box-shadow:none}
 <div class="card"><h2>常用班別</h2>
 <p class="mut" style="margin:0 0 8px">點 ★ 設成預設班別：月曆點成「上班」時會自動帶入它的時間。輸入時數的視窗裡，每個班別都有一顆按鈕可以直接套用。</p>
 <div id="shl"></div><button id="shadd">＋ 新增班別</button></div>
-<div class="card"><h2>假日倍率</h2>
-<label>每行一筆：日期 倍率，例如 2026-12-25 1.5
-<textarea id="hol" placeholder="2026-02-17 1.5&#10;2026-02-28 1.25"></textarea></label></div>
+<div class="card" id="hxCard"><h2>全年加倍日</h2>
+<p class="mut" style="margin:0 0 8px">已經知道整年哪幾天要加倍，可以在這裡一次設好。輸入時數時，那幾天會自動套用倍率（「倍率」選「依設定」的日子）。</p>
+<div class="cal-hd"><button id="hx_p" aria-label="上一年">‹</button><b id="hx_y" class="serif" style="text-align:center;align-self:center;font-size:18px"></b><button id="hx_n" aria-label="下一年">›</button></div>
+<div class="hxq"><span>快速設定：把這年的國定假日都設成</span><select id="hx_qm"><option>2</option><option>1.67</option><option>1.5</option><option>1.34</option><option>1.25</option></select><span>倍</span><button id="hx_q">套用</button></div>
+<div class="hxm" id="hx_ms"></div>
+<div id="hx_grid"></div>
+<div id="hx_pick"></div>
+<div id="hx_list"></div>
+<details style="margin-top:10px"><summary class="mut" style="cursor:pointer">進階：用文字編輯（每行一筆：日期 倍率）</summary>
+<textarea id="hol" placeholder="2027-01-01 2&#10;2027-02-17 2" style="margin-top:6px"></textarea></details></div>
 <div class="card"><h2>首頁橫幅顯示</h2><div class="modes" id="wbm"></div>
 <p class="mut" style="margin:0 0 4px">橫幅圖片（會依照片比例自動調整大小）</p><div id="wbprev"></div>
 <input type="file" accept="image/*" id="wfimg"> <button id="wcimg">移除圖片</button></div>
@@ -398,9 +412,11 @@ if(whole&&!hs)continue;
 var mult=D.m==="a"?(hl[k]||1):+D.m,w=mm*mult;
 var per=D.t==="w"?D.p.filter(function(p){return p[0]&&p[1]}).map(function(p){return p[0]+"-"+p[1]}).join("; "):"";
 detail.push([k,WD[d.getDay()],LT[D.t||""]+(D.t==="p"&&D.fc?"（家庭照顧）":"")+(D.t==="w"&&D.ro?"（休息日加班）":""),per,D.t==="w"?H(mm):0,lv0?lvH(D,hpd):0,D.t==="w"?mult:"",D.t==="w"?H(w):0,isM?"":(D.t==="w"?R(w/60*rate):0),D.n||""])}
-var hd=["上班天數","總工時（小時）","加班費","請假（小時）","全勤獎金","請假扣款","應發","勞保","健保","勞退自提","預估實領"];
+var hd=isM?["上班天數","總工時（小時）","加班費","請假（小時）","全勤獎金","請假扣款","應發","勞保","健保","勞退自提","預估實領"]:["上班天數","一般時數","加倍時數","總時數","計薪時數","請假（小時）","全勤獎金","請假扣款","應發","勞保","健保","勞退自提","預估實領"];
 var G=hd.map(function(){return 0}),YS={};
-function rowOf(p){var lvh=LEAVES.reduce(function(a,t){return a+p.lvH[t]},0);return[p.days,H(p.min),R(p.ot),lvh,R(p.bonus-p.bonusDed),R(p.sickDed+p.persDed),R(p.gross),p.lab,p.nhi,p.pen,R(p.net)]}
+function rowOf(p){var lvh=LEAVES.reduce(function(a,t){return a+p.lvH[t]},0);
+ if(!isM)return[p.days,H(p.nMin),H(p.xTot),H(p.min),H(p.wmin),lvh,R(p.bonus-p.bonusDed),R(p.sickDed+p.persDed),R(p.gross),p.lab,p.nhi,p.pen,R(p.net)];
+ return[p.days,H(p.min),R(p.ot),lvh,R(p.bonus-p.bonusDed),R(p.sickDed+p.persDed),R(p.gross),p.lab,p.nhi,p.pen,R(p.net)]}
 var sum=[["月份"].concat(hd)];
 MOL.forEach(function(ym){var p=payroll(ym),rw=rowOf(p),Y=ym.slice(0,4);
  if(!YS[Y])YS[Y]=hd.map(function(){return 0});rw.forEach(function(v,i){YS[Y][i]+=+v||0;G[i]+=+v||0});
@@ -413,7 +429,7 @@ var lv=[["年度","年假天數","年假已請（小時）","年假剩餘（小�
 YRL.forEach(function(Y){var u=lvYear(+Y),days=entitle(+Y);lv.push([+Y,days,u.l,days*hpd-u.l,u.s,u.p,u.m,u.f,u.o])});
 var sh=[];
 if(o.c.d)sh.push(["每日明細",detail,[12,6,12,26,10,10,6,10,12,30]]);
-if(o.c.m)sh.push(["月統計",sum,[10,10,12,10,10,10,10,10,8,8,8,10]]);
+if(o.c.m)sh.push(["月統計",sum,isM?[10,10,12,10,10,10,10,10,8,8,8,10]:[10,10,10,10,10,10,10,10,10,10,8,8,8,10]]);
 if(o.c.y)sh.push(["年統計",ysum,[8,10,12,10,10,10,10,12,8,8,8,12]]);
 if(o.c.l)sh.push(["假別統計",lv,[8,10,14,14,12,12,12,12,12]]);
 var fn="工時_"+name;
@@ -457,6 +473,36 @@ async function hp(pw,s){var b=await crypto.subtle.digest("SHA-256",new TextEncod
 function gate(){}
 function show(){var v=(location.hash||"").slice(1);if(["entry","set","leave"].indexOf(v)<0)v="home";["home","entry","set","leave"].forEach(function(x){document.getElementById("v_"+x).hidden=x!==v});document.getElementById("mnav").hidden=v==="set"||v==="leave";document.querySelectorAll("[data-v]").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});window.scrollTo(0,0);gate()}
 function sched(){if(!ok())return;clearTimeout(tm);tm=setTimeout(sync,1500)}
+/* ===== 全年加倍日 ===== */
+var HXY=new Date().getFullYear(),HXM=new Date().getMonth()+1,HXS=null;
+function setHol(k,m){var o=hols();if(m&&+m!==1)o[k]=+m;else delete o[k];
+S.set.hol=Object.keys(o).sort().map(function(d){return d+" "+o[d]}).join("\n");sd=1;save();var h=document.getElementById("hol");if(h)h.value=S.set.hol}
+function drawHx(){var g=function(i){return document.getElementById(i)};if(!g("hx_grid"))return;needCal(HXY);var o=hols(),Y=HXY,M=HXM;
+g("hx_y").textContent=Y+" 年";
+var cnt=function(m){return Object.keys(o).filter(function(k){return k.slice(0,7)===Y+"-"+pad(m)}).length};
+g("hx_ms").innerHTML=[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){var c=cnt(m);return'<button class="s'+(m===M?" on":"")+'" data-hm="'+m+'">'+m+" 月<small>"+(c?"×"+c:"")+"</small></button>"}).join("");
+var n=new Date(Y,M,0).getDate(),f=new Date(Y,M-1,1).getDay(),h='<div class="calg">';WD.forEach(function(w){h+='<div class="wh">'+w+"</div>"});
+for(var j=0;j<f;j++)h+="<span></span>";
+for(var i=1;i<=n;i++){var k=Y+"-"+pad(M)+"-"+pad(i),c=CAL[k],wd=new Date(Y,M-1,i).getDay(),x=o[k];
+h+='<button class="cd'+(x?" hx":"")+(wd===0||wd===6?" wk":"")+(k===HXS?" sel":"")+'" data-hk="'+k+'"><b>'+i+"</b><small>"+(x?"×"+x:"")+"</small>"+(c&&c[1]?"<i>"+esc(c[1])+"</i>":"")+"</button>"}
+g("hx_grid").innerHTML=h+"</div>";
+if(HXS){var sd2=new Date(HXS+"T00:00:00"),cv=o[HXS]||1;g("hx_pick").innerHTML='<div class="cpick"><b>'+(sd2.getMonth()+1)+"/"+sd2.getDate()+"（週"+WD[sd2.getDay()]+"）"+(CAL[HXS]&&CAL[HXS][1]?" "+esc(CAL[HXS][1]):"")+' 設成：</b><div class="seg" style="grid-template-columns:repeat(4,1fr)">'+[1,1.25,1.34,1.5,1.67,2,2.5,3].map(function(m){return'<button data-hv="'+m+'"'+(+cv===m?' class="on"':"")+">"+(m===1?"不加倍":"×"+m)+"</button>"}).join("")+'</div><div class="row" style="margin-top:8px"><label style="flex:1">其他倍率<input type="number" id="hx_c" step="0.01" min="1" inputmode="decimal" placeholder="例如 1.33"></label><button id="hx_cs" style="align-self:flex-end">設定</button></div></div>'}
+else g("hx_pick").innerHTML='<p class="mut" style="margin:8px 0 0">點日期就能設這天的倍率。紅字是週末，下方小字是國定假日名稱。</p>';
+var L=Object.keys(o).filter(function(k){return k.slice(0,4)==Y}).sort();
+g("hx_list").innerHTML='<div class="fl" style="margin-top:12px">'+Y+" 年共 "+L.length+" 天加倍"+(L.length?"（點一下可以跳到那天）":"")+'</div><div class="hxl">'+L.map(function(k){var c=CAL[k];return'<button class="s" data-hj="'+k+'">'+(+k.slice(5,7))+"/"+(+k.slice(8))+(c&&c[1]?" "+esc(c[1]):"")+" ×"+o[k]+"</button>"}).join("")+"</div>"+(L.length?'<button class="s" id="hx_clr" style="margin-top:10px;padding:6px 12px;font-size:13px">清除這年的全部加倍日</button>':"")}
+function bindHx(){var g=function(i){return document.getElementById(i)};
+g("hx_p").onclick=function(){HXY--;HXS=null;drawHx()};g("hx_n").onclick=function(){HXY++;HXS=null;drawHx()};
+g("hx_q").onclick=function(){var m=+g("hx_qm").value,Y=HXY,ks=Object.keys(CAL).filter(function(k){return k.slice(0,4)==Y&&CAL[k][0]===1&&CAL[k][1]});
+ if(!ks.length){alert(Y+" 年的國定假日資料還沒載入（需要網路），請稍後再試，或自己點日期設定。");return}
+ if(!confirm("把 "+Y+" 年 "+ks.length+" 天國定假日都設成 ×"+m+" 嗎？\n（已經設定過的日子會被改掉）"))return;ks.forEach(function(k){setHol(k,m)});render();drawHx()};
+g("hxCard").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.hm){HXM=+b.dataset.hm;HXS=null;drawHx();return}
+ if(b.dataset.hk){HXS=HXS===b.dataset.hk?null:b.dataset.hk;drawHx();return}
+ if(b.dataset.hj){HXM=+b.dataset.hj.slice(5,7);HXS=b.dataset.hj;drawHx();return}
+ if(b.dataset.hv){setHol(HXS,+b.dataset.hv);render();drawHx();return}
+ if(b.id==="hx_cs"){var v=+g("hx_c").value;if(!(v>=1)){alert("倍率要大於或等於 1");return}setHol(HXS,v);render();drawHx();return}
+ if(b.id==="hx_clr"){if(!confirm("確定清除 "+HXY+" 年的全部加倍日嗎？"))return;Object.keys(hols()).forEach(function(k){if(k.slice(0,4)==HXY)setHol(k,0)});HXS=null;render();drawHx()}});
+g("hol").addEventListener("change",function(){drawHx()});drawHx()}
 var PAYF=["salary","restDays","baseRate","bonus","lgrade","hgrade","labAmt","nhiAmt","penAmt","pBonus","deps","penPct"];
 function fillPay(){var g=function(i){return document.getElementById(i)},P=S.set,pm=P.payMode==="m"?"m":"h",im=P.insMode||"auto";
 PAYF.forEach(function(k){var e=g(k);if(e)e.value=P[k]==null?(e.tagName==="SELECT"?e.options[0].value:""):P[k]});
@@ -520,14 +566,14 @@ function hbase(){var P=S.set;return (P.payMode==="m")?(+P.baseRate||((+P.salary|
 function payroll(ym){
 var P=S.set,hpd=+P.hpd||8,mode=P.payMode==="m"?"m":"h",Y=+ym.slice(0,4),M=+ym.slice(5,7),n=new Date(Y,M,0).getDate(),hl=hols();
 var sal=+P.salary||0,rate=+P.rate||0,hb=hbase();
-var r={mode:mode,hb:hb,days:0,min:0,wmin:0,base:0,ot:0,otH:0,lvH:{},paidLeave:0,sickPay:0,sickDed:0,persDed:0,bonus:+P.bonus||0,bonusDed:0,rest:0,lab:0,nhi:0,pen:0,has:false};
+var r={mode:mode,hb:hb,days:0,min:0,nMin:0,xMin:{},wmin:0,base:0,ot:0,otH:0,lvH:{},paidLeave:0,sickPay:0,sickDed:0,persDed:0,bonus:+P.bonus||0,bonusDed:0,rest:0,lab:0,nhi:0,pen:0,has:false};
 LEAVES.forEach(function(t){r.lvH[t]=0});
 var sickBefore=0;Object.keys(S.days).forEach(function(k){if(+k.slice(0,4)===Y&&k.slice(0,7)<ym&&S.days[k].t==="s")sickBefore+=lvH(S.days[k],hpd)});
 var sickH=0,persH=0,persFam=0;
 for(var i=1;i<=n;i++){var k=ym+"-"+pad(i),d=getDay(k),mm=dayMin(d),mult=d.m==="a"?(hl[k]||1):+d.m;
  if(S.days[k])r.has=true;
  if(d.t==="r")r.rest++;
- if(d.t==="w"&&mm>0){r.days++;r.min+=mm;
+ if(d.t==="w"&&mm>0){r.days++;r.min+=mm;if(mult>1)r.xMin[mult]=(r.xMin[mult]||0)+mm;else r.nMin+=mm;
   if(mode==="h")r.wmin+=mm*mult;
   else if(P.otOn!==false){
    if(d.ro){var a=Math.min(mm,120);r.ot+=(a*1.34+(mm-a)*1.67)/60*hb;r.otH+=mm}
@@ -550,13 +596,18 @@ if(active&&im==="auto"){var wage=mode==="m"?sal+(+P.bonus||0):r.gross;
  r.pen=Math.round((mode==="m"?sal:r.gross)*(+P.penPct||0)/100);r.lr=lr}
 else if(active&&im==="fix"){r.lab=+P.labAmt||0;r.nhi=+P.nhiAmt||0;r.pen=+P.penAmt||0}
 r.net=r.gross-r.lab-r.nhi-r.pen;
+r.xTot=Object.keys(r.xMin).reduce(function(a,k){return a+r.xMin[k]},0);
 return r}
+/* 加倍時數依倍率拆開的文字，例如「×1.5：8 小時・×2：8 小時」 */
+function hrs(m){return +(m/60).toFixed(2)}
+function xSplit(r){return Object.keys(r.xMin).map(Number).sort(function(a,b){return a-b}).map(function(k){return "×"+k+"："+hrs(r.xMin[k])+" 小時"}).join("・")}
 function money(v){return Math.round(v).toLocaleString()}
 function payCard(ym){var r=payroll(ym),P=S.set,hpd=+P.hpd||8,L=[],add=function(n,v,sub,cls){L.push('<div class="pr'+(cls?" "+cls:"")+'"><span>'+n+(sub?"<small>"+sub+"</small>":"")+"</span><b>"+v+"</b></div>")};
 if(r.mode==="h"&&!(+P.rate))return'<div class="card paycard"><h2>💰 本月薪資明細</h2><p class="mut">請先到「設定 → 計薪方式」填時薪。</p></div>';
 if(r.mode==="m"&&!(+P.salary))return'<div class="card paycard"><h2>💰 本月薪資明細</h2><p class="mut">請先到「設定 → 計薪方式」填月薪。</p></div>';
 if(r.mode==="m")add("月薪","+"+money(r.base));
-else add("上班薪資","+"+money(r.base),(r.wmin/60).toFixed(2)+" 計薪小時 × 時薪 "+(+P.rate));
+else{add("一般時數薪資","+"+money(r.nMin/60*(+P.rate)),hrs(r.nMin)+" 小時 × 時薪 "+(+P.rate));
+ Object.keys(r.xMin).map(Number).sort(function(a,b){return a-b}).forEach(function(k){add("加倍 ×"+k,"+"+money(r.xMin[k]/60*(+P.rate)*k),hrs(r.xMin[k])+" 小時 × 時薪 "+(+P.rate)+" × "+k)})}
 var lvTxt=LEAVES.filter(function(t){return r.lvH[t]}).map(function(t){return LT[t]+" "+r.lvH[t]+" 小時"}).join("・");
 if(r.mode==="h"&&r.paidLeave)add("請假給薪","+"+money(r.paidLeave),"年假、婚喪假、公假全薪，病假半薪");
 if(r.ot)add("加班費","+"+money(r.ot),(r.otH/60).toFixed(2)+" 小時");
@@ -673,11 +724,12 @@ var bm=S.set.bmode||"msg",wi=wImg();document.getElementById("wbm").innerHTML=BMO
 document.getElementById("wbprev").innerHTML=wi?'<img class="bprev" src="'+wi+'" alt="">':"";document.getElementById("wcimg").hidden=!wi;
 var PR=payroll(cur),pay=Math.round(PR.net);document.getElementById("payc").innerHTML=payCard(cur);
 document.getElementById("stats").innerHTML=
-'<button class="stat" id="calbtn"><b>'+days+' 天</b><span>本月上班天數 · 📅 點我設定休假</span></button>'+st("總工時",(tot/60).toFixed(2)+" 小時",hm(tot))+"";
+'<button class="stat" id="calbtn"><b>'+days+' 天</b><span>本月上班天數 · 📅 點我設定休假</span></button>'+(S.set.payMode==="m"?st("總工時",(tot/60).toFixed(2)+" 小時",hm(tot)):
+ st("一般總時數",hrs(PR.nMin)+" 小時","倍率 1 倍")+'<div class="stat"><b>'+hrs(PR.xTot)+" 小時</b><span>加倍總時數"+(PR.xTot?"<br>"+xSplit(PR):"")+"</span></div>"+st("總時數",hrs(PR.min)+" 小時","計薪 "+(wt/60).toFixed(2)+" 小時"))+"";
 var setOk=S.set.payMode==="m"?+S.set.salary:rate;
-document.getElementById("esum").innerHTML=st("預估實領",setOk?pay.toLocaleString()+" 元":"請先設定薪資")+st(S.set.payMode==="m"?"加班時數":"計薪時數",S.set.payMode==="m"?(PR.otH/60).toFixed(2)+" 小時":(wt/60).toFixed(2)+" 小時");
-window._sum="【"+cur+" 工時摘要】\n上班天數："+days+" 天\n總工時："+hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）\n"+(S.set.payMode==="m"?"加班："+(PR.otH/60).toFixed(2)+" 小時，加班費 "+Math.round(PR.ot)+" 元\n":"計薪時數："+(wt/60).toFixed(2)+" 小時\n")+"應發："+Math.round(PR.gross)+" 元\n勞健保／勞退："+Math.round(PR.lab+PR.nhi+PR.pen)+" 元\n預估實領："+pay+" 元\n本月請假："+lv+" 小時";
-leave(Y,hpd,rate);if(CALM)drawCal()}
+document.getElementById("esum").innerHTML=st("預估實領",setOk?pay.toLocaleString()+" 元":"請先設定薪資")+(S.set.payMode==="m"?st("加班時數",(PR.otH/60).toFixed(2)+" 小時"):st("總時數",hrs(PR.min)+" 小時","一般 "+hrs(PR.nMin)+"・加倍 "+hrs(PR.xTot)));
+window._sum="【"+cur+" 工時摘要】\n上班天數："+days+" 天\n總工時："+hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）\n"+(S.set.payMode==="m"?"加班："+(PR.otH/60).toFixed(2)+" 小時，加班費 "+Math.round(PR.ot)+" 元\n":"一般總時數："+hrs(PR.nMin)+" 小時\n加倍總時數："+hrs(PR.xTot)+" 小時"+(PR.xTot?"（"+xSplit(PR)+"）":"")+"\n總時數："+hrs(PR.min)+" 小時\n計薪時數："+(wt/60).toFixed(2)+" 小時\n")+"應發："+Math.round(PR.gross)+" 元\n勞健保／勞退："+Math.round(PR.lab+PR.nhi+PR.pen)+" 元\n預估實領："+pay+" 元\n本月請假："+lv+" 小時";
+leave(Y,hpd,rate);if(CALM)drawCal();drawHx()}
 function st(a,b,c){return'<div class="stat"><b>'+b+"</b><span>"+a+(c?" · "+c:"")+"</span></div>"}
 function leave(Y,hpd,rate){document.getElementById("yl").textContent=Y+" 年";
 var days=entitle(Y),hrs=days*hpd,used=0;
@@ -704,7 +756,7 @@ $("mon").onchange=function(){if(this.value){cur=this.value;render()}};
 function shift(x){var Y=+cur.slice(0,4),M=+cur.slice(5,7)+x;var d=new Date(Y,M-1,1);cur=d.getFullYear()+"-"+pad(d.getMonth()+1);$("mon").value=cur;render()}
 $("prev").onclick=function(){shift(-1)};$("next").onclick=function(){shift(1)};
 $("copy").onclick=function(){var b=this;try{navigator.clipboard.writeText(window._sum).then(function(){b.textContent="已複製";setTimeout(function(){b.textContent="複製本月摘要"},1500)})}catch(e){b.textContent="此環境無法複製"}};
-bindShifts();bindExport();bindPay();
+bindShifts();bindExport();bindPay();bindHx();
 document.body.addEventListener("click",function(e){var g=e.target.closest&&e.target.closest("[data-go]");if(g)location.hash=g.dataset.go});
 window.addEventListener("hashchange",show);
 $("yp").onclick=function(){cur=(+cur.slice(0,4)-1)+cur.slice(4);$("mon").value=cur;render()};
