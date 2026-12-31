@@ -725,7 +725,7 @@ document.getElementById("wbprev").innerHTML=wi?'<img class="bprev" src="'+wi+'" 
 var PR=payroll(cur),pay=Math.round(PR.net);document.getElementById("payc").innerHTML=payCard(cur);
 document.getElementById("stats").innerHTML=
 '<button class="stat" id="calbtn"><b>'+days+' 天</b><span>本月上班天數 · 📅 點我設定休假</span></button>'+(S.set.payMode==="m"?st("總工時",(tot/60).toFixed(2)+" 小時",hm(tot)):
- st("一般總時數",hrs(PR.nMin)+" 小時","倍率 1 倍")+'<div class="stat"><b>'+hrs(PR.xTot)+" 小時</b><span>加倍總時數"+(PR.xTot?"<br>"+xSplit(PR):"")+"</span></div>"+st("總時數",hrs(PR.min)+" 小時","計薪 "+(wt/60).toFixed(2)+" 小時"))+"";
+ st("總時數",hrs(PR.min)+" 小時","計薪 "+(wt/60).toFixed(2)+" 小時")+st("一般時數",hrs(PR.nMin)+" 小時","倍率 1 倍")+'<div class="stat"><b>'+hrs(PR.xTot)+" 小時</b><span>加倍時數"+(PR.xTot?"<br>"+xSplit(PR):"")+"</span></div>")+"";
 var setOk=S.set.payMode==="m"?+S.set.salary:rate;
 document.getElementById("esum").innerHTML=st("預估實領",setOk?pay.toLocaleString()+" 元":"請先設定薪資")+(S.set.payMode==="m"?st("加班時數",(PR.otH/60).toFixed(2)+" 小時"):st("總時數",hrs(PR.min)+" 小時","一般 "+hrs(PR.nMin)+"・加倍 "+hrs(PR.xTot)));
 window._sum="【"+cur+" 工時摘要】\n上班天數："+days+" 天\n總工時："+hm(tot)+"（"+(tot/60).toFixed(2)+" 小時）\n"+(S.set.payMode==="m"?"加班："+(PR.otH/60).toFixed(2)+" 小時，加班費 "+Math.round(PR.ot)+" 元\n":"一般總時數："+hrs(PR.nMin)+" 小時\n加倍總時數："+hrs(PR.xTot)+" 小時"+(PR.xTot?"（"+xSplit(PR)+"）":"")+"\n總時數："+hrs(PR.min)+" 小時\n計薪時數："+(wt/60).toFixed(2)+" 小時\n")+"應發："+Math.round(PR.gross)+" 元\n勞健保／勞退："+Math.round(PR.lab+PR.nhi+PR.pen)+" 元\n預估實領："+pay+" 元\n本月請假："+lv+" 小時";
